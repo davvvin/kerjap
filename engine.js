@@ -20,6 +20,9 @@ class AnimEngine {
 
         this.currentStep = -1;
         this.stopAuto();
+
+        // Clear any existing line highlight on new run
+        if (typeof pgHighlightLine === 'function') pgHighlightLine(null);
         
         const btnPrev = document.getElementById('btnPrev');
         const btnNext = document.getElementById('btnNext');
@@ -31,6 +34,10 @@ class AnimEngine {
         if (btnNext) btnNext.disabled = !hasNext;
         if (btnAuto) btnAuto.disabled = !hasNext;
         if (btnAuto) btnAuto.textContent = '▶ Auto';
+
+        // Clear step-active from both on load; applyStep will re-set after first step
+        if (btnPrev) btnPrev.classList.remove('step-active');
+        if (btnNext) btnNext.classList.remove('step-active');
 
         const counter = document.getElementById('stepCounter');
         if (counter) {
@@ -80,9 +87,20 @@ class AnimEngine {
         // 4. Perbarui status tombol navigasi dan indikator step
         const btnPrev = document.getElementById('btnPrev');
         const btnNext = document.getElementById('btnNext');
-        
-        if (btnPrev) btnPrev.disabled = (this.currentStep <= 0);
-        if (btnNext) btnNext.disabled = (this.currentStep >= this.steps.length - 1);
+        const chkStepByStep = document.getElementById('chkStepByStep');
+        const isStepMode = chkStepByStep ? chkStepByStep.checked : false;
+        const hasMultiStep = this.steps.length > 1;
+
+        if (btnPrev) {
+            const disabled = this.currentStep <= 0;
+            btnPrev.disabled = disabled;
+            btnPrev.classList.toggle('step-active', isStepMode && hasMultiStep && !disabled);
+        }
+        if (btnNext) {
+            const disabled = this.currentStep >= this.steps.length - 1;
+            btnNext.disabled = disabled;
+            btnNext.classList.toggle('step-active', isStepMode && hasMultiStep && !disabled);
+        }
 
         const counter = document.getElementById('stepCounter');
         if (counter) {
@@ -92,6 +110,11 @@ class AnimEngine {
             } else {
                 counter.style.display = 'none';
             }
+        }
+
+        // 5. Highlight the active line in the CodeMirror playground editor
+        if (typeof pgHighlightLine === 'function' && step.pgLine !== undefined) {
+            pgHighlightLine(step.pgLine);
         }
 
         if (this.currentStep === this.steps.length - 1) {

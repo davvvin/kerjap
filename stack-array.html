@@ -954,6 +954,42 @@ s.pop();`;
             }, 60);
         }
 
+        // ── CodeMirror line highlight ─────────────────────────────
+        let _pgHighlightHandle = null;    // handle in pgEditor (editable main)
+        let _pgHighlightLocked = null;    // handle in pgLockedEditor (class definition)
+
+        function pgHighlightLine(pgLine) {
+            // pgLine: { editor: 'main'|'locked', line: 0-indexed int } | null
+            // Clear previous highlights
+            if (_pgHighlightHandle !== null && pgEditor) {
+                try { pgEditor.removeLineClass(_pgHighlightHandle, 'background', 'cm-activestep'); } catch(_) {}
+                _pgHighlightHandle = null;
+            }
+            if (_pgHighlightLocked !== null && pgLockedEditor) {
+                try { pgLockedEditor.removeLineClass(_pgHighlightLocked, 'background', 'cm-activestep'); } catch(_) {}
+                _pgHighlightLocked = null;
+            }
+            if (pgLine === null || pgLine === undefined) return;
+
+            const targetLine = typeof pgLine === 'object' ? pgLine.line : pgLine;
+            const targetEditor = (typeof pgLine === 'object' && pgLine.editor === 'locked')
+                ? pgLockedEditor : pgEditor;
+
+            if (!targetEditor) return;
+            const lineCount = targetEditor.lineCount();
+            if (targetLine < 0 || targetLine >= lineCount) return;
+
+            const handle = targetEditor.addLineClass(targetLine, 'background', 'cm-activestep');
+            if (targetEditor === pgLockedEditor) {
+                _pgHighlightLocked = handle;
+                // scroll the locked pane to show the line
+                pgLockedEditor.scrollIntoView({ line: targetLine, ch: 0 }, 60);
+            } else {
+                _pgHighlightHandle = handle;
+                pgEditor.scrollIntoView({ line: targetLine, ch: 0 }, 60);
+            }
+        }
+
         function switchLang(lang) {
             pgCurrentLang = lang;
             document.getElementById('tabPython').classList.toggle('active', lang === 'python');
@@ -1181,6 +1217,20 @@ except NameError as e:
 
             _pgSteps = [];
 
+            // Pre-scan userMain to map each push/pop call to its 0-indexed line number
+            // so we can highlight that line in pgEditor as steps play back
+            const _pgCallLines = (function() {
+                const lines = userMain.split('\n');
+                const result = [];
+                for (let i = 0; i < lines.length; i++) {
+                    const l = lines[i];
+                    if (/\.(push|pop|is_empty|isEmpty|is_full|isFull|peek)\s*\(/.test(l)) {
+                        result.push(i);
+                    }
+                }
+                return result;
+            })();
+
             const runBtn = document.getElementById('runBtn');
             runBtn.disabled = true;
             runBtn.textContent = 'Running...';
@@ -1213,7 +1263,10 @@ except NameError as e:
                     }
                 }
                 const msg = skMsg && skMsg.v !== undefined ? String(skMsg.v) : String(skMsg);
-                _pgSteps.push({ stackState: arr, code: '# ' + msg + '\n\n' + userMain, line: '', msg: msg });
+                // Assign line: index into the userMain call sequence
+                const pgLine = _pgCallLines[_pgSteps.length] !== undefined
+                    ? _pgCallLines[_pgSteps.length] : null;
+                _pgSteps.push({ stackState: arr, code: '# ' + msg + '\n\n' + userMain, line: '', msg: msg, pgLine: pgLine });
                 return Sk.builtin.none.none$;
             });
 
@@ -1312,7 +1365,7 @@ ${userMain}
                     runBtn.disabled = false;
                     runBtn.textContent = 'Run';
                     runningLabel.classList.remove('active');
-                    _parseJavaOutput(stdout, stderr, 'Java (Local)');
+                    _parseJavaOutput(stdout, stderr, 'Java (Local)', userMain);
                     return;
                 }
 
@@ -1359,11 +1412,11 @@ ${userMain}
             runBtn.disabled = false;
             runBtn.textContent = 'Run';
             runningLabel.classList.remove('active');
-            _parseJavaOutput(stdout, stderr, 'Java (Cloud)');
+            _parseJavaOutput(stdout, stderr, 'Java (Cloud)', userMain);
         }
 
         // Shared parser: turns Java stdout tokens into animation steps
-        function _parseJavaOutput(stdout, stderr, sourceLabel) {
+        function _parseJavaOutput(stdout, stderr, sourceLabel, userMain) {
             if (stderr && stderr.trim()) {
                 const mainStartLine = JAVA_CLASS_LOCKED.split('\n').length + 3;
                 const cleanErr = stderr.replace(/(?:StackArray|Main)\.java:(\d+)/g, (match, lineStr) => {
@@ -1375,6 +1428,20 @@ ${userMain}
             }
 
             _pgSteps = [];
+
+            // Pre-scan userMain to map each push/pop call to its 0-indexed line number
+            // so we can highlight that line in pgEditor as steps play back
+            const _pgCallLines = (function() {
+                const lines = userMain.split('\n');
+                const result = [];
+                for (let i = 0; i < lines.length; i++) {
+                    const l = lines[i];
+                    if (/\.(push|pop|is_empty|isEmpty|is_full|isFull|peek)\s*\(/.test(l)) {
+                        result.push(i);
+                    }
+                }
+                return result;
+            })();
             let simStack = [];
             for (const rawLine of stdout.trim().split('\n')) {
                 const line = rawLine.trim();
@@ -1385,16 +1452,20 @@ ${userMain}
                 } else if (line.startsWith('PUSH ')) {
                     const val = parseFloat(line.split(' ')[1]);
                     simStack = [...simStack, val];
-                    _pgSteps.push({ stackState: [...simStack], code: '// push(' + val + ')', line: '', msg: 'push(' + val + ')' });
+                    const pgLine = _pgCallLines[_pgSteps.length] !== undefined ? _pgCallLines[_pgSteps.length] : null;
+                    _pgSteps.push({ stackState: [...simStack], code: '// push(' + val + ')', line: '', msg: 'push(' + val + ')', pgLine });
                 } else if (line.startsWith('POP ')) {
                     const val = line.split(' ')[1];
                     simStack = simStack.slice(0, -1);
-                    _pgSteps.push({ stackState: [...simStack], code: '// pop() returned ' + val, line: '', msg: 'pop() returned ' + val });
+                    const pgLine = _pgCallLines[_pgSteps.length] !== undefined ? _pgCallLines[_pgSteps.length] : null;
+                    _pgSteps.push({ stackState: [...simStack], code: '// pop() returned ' + val, line: '', msg: 'pop() returned ' + val, pgLine });
                 } else if (line.startsWith('OVERFLOW ')) {
                     const val = line.split(' ')[1];
-                    _pgSteps.push({ stackState: [...simStack], code: '// Stack Overflow! push(' + val + ') rejected', line: '', msg: 'Stack Overflow — stack is full' });
+                    const pgLine = _pgCallLines[_pgSteps.length] !== undefined ? _pgCallLines[_pgSteps.length] : null;
+                    _pgSteps.push({ stackState: [...simStack], code: '// Stack Overflow! push(' + val + ') rejected', line: '', msg: 'Stack Overflow — stack is full', pgLine });
                 } else if (line === 'UNDERFLOW') {
-                    _pgSteps.push({ stackState: [...simStack], code: '// Stack Underflow! pop() on empty stack', line: '', msg: 'Stack Underflow — stack is empty' });
+                    const pgLine = _pgCallLines[_pgSteps.length] !== undefined ? _pgCallLines[_pgSteps.length] : null;
+                    _pgSteps.push({ stackState: [...simStack], code: '// Stack Underflow! pop() on empty stack', line: '', msg: 'Stack Underflow — stack is empty', pgLine });
                 }
             }
 
