@@ -4,6 +4,60 @@ class AnimEngine {
         this.currentStep = -1;
         this.autoTimer = null;
         this.applyStateCallback = applyStateCallback;
+
+        document.addEventListener('change', (e) => {
+            if (e.target && e.target.id === 'chkStepByStep') {
+                this.syncStepButtons();
+            } else if (e.target && e.target.id === 'speedSelect' && this.autoTimer) {
+                // Restart interval smoothly at new speed
+                clearInterval(this.autoTimer);
+                this.autoTimer = setInterval(() => this.next(), this.getAutoDelay());
+            }
+        });
+
+        // Keyboard shortcuts for stepping (ignored when typing in inputs/editor)
+        document.addEventListener('keydown', (e) => {
+            if (this.steps.length <= 1) return;
+            const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+            if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
+            if (e.target && e.target.closest && e.target.closest('.CodeMirror')) return;
+
+            if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                this.next();
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                this.prev();
+            } else if (e.key === ' ') {
+                e.preventDefault();
+                this.toggleAuto();
+            }
+        });
+    }
+
+    getAutoDelay() {
+        const sel = document.getElementById('speedSelect');
+        const ms = sel ? parseInt(sel.value, 10) : 1000;
+        return (!isNaN(ms) && ms >= 100) ? ms : 1000;
+    }
+
+    syncStepButtons() {
+        const btnPrev = document.getElementById('btnPrev');
+        const btnNext = document.getElementById('btnNext');
+        const chkStepByStep = document.getElementById('chkStepByStep');
+        const isStepMode = chkStepByStep ? chkStepByStep.checked : false;
+        const hasMultiStep = this.steps.length > 1;
+
+        if (btnPrev) {
+            const disabled = this.currentStep <= 0;
+            btnPrev.disabled = disabled;
+            btnPrev.classList.toggle('step-active', isStepMode && hasMultiStep && !disabled);
+        }
+        if (btnNext) {
+            const disabled = this.currentStep >= this.steps.length - 1;
+            btnNext.disabled = disabled;
+            btnNext.classList.toggle('step-active', isStepMode && hasMultiStep && !disabled);
+        }
     }
 
     loadSteps(stepsObj) {
@@ -15,6 +69,7 @@ class AnimEngine {
         } else {
             let finalStep = { ...stepsObj[stepsObj.length - 1] };
             finalStep.line = ""; // hapus highlight spesifik untuk tampilan instan
+            finalStep.pgLine = null;
             this.steps = [finalStep];
         }
 
@@ -85,22 +140,7 @@ class AnimEngine {
         }
 
         // 4. Perbarui status tombol navigasi dan indikator step
-        const btnPrev = document.getElementById('btnPrev');
-        const btnNext = document.getElementById('btnNext');
-        const chkStepByStep = document.getElementById('chkStepByStep');
-        const isStepMode = chkStepByStep ? chkStepByStep.checked : false;
-        const hasMultiStep = this.steps.length > 1;
-
-        if (btnPrev) {
-            const disabled = this.currentStep <= 0;
-            btnPrev.disabled = disabled;
-            btnPrev.classList.toggle('step-active', isStepMode && hasMultiStep && !disabled);
-        }
-        if (btnNext) {
-            const disabled = this.currentStep >= this.steps.length - 1;
-            btnNext.disabled = disabled;
-            btnNext.classList.toggle('step-active', isStepMode && hasMultiStep && !disabled);
-        }
+        this.syncStepButtons();
 
         const counter = document.getElementById('stepCounter');
         if (counter) {
@@ -112,9 +152,14 @@ class AnimEngine {
             }
         }
 
-        // 5. Highlight the active line in the CodeMirror playground editor
-        if (typeof pgHighlightLine === 'function' && step.pgLine !== undefined) {
-            pgHighlightLine(step.pgLine);
+        // 5. Highlight the active line in the CodeMirror playground editors
+        if (typeof pgHighlightLine === 'function') {
+            pgHighlightLine(step.pgLine !== undefined ? step.pgLine : null);
+        }
+
+        // 6. Update playground console output if step carries console state
+        if (typeof pgUpdateConsole === 'function' && step.consoleOut !== undefined) {
+            pgUpdateConsole(step.consoleOut);
         }
 
         if (this.currentStep === this.steps.length - 1) {
@@ -145,7 +190,7 @@ class AnimEngine {
             if (btnAuto) btnAuto.textContent = '❚❚ Pause';
             this.autoTimer = setInterval(() => {
                 this.next();
-            }, 1000);
+            }, this.getAutoDelay());
         }
     }
 

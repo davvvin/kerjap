@@ -8,11 +8,13 @@
     <title>N-Ary Tree – DS Visualizer</title>
     <link rel="stylesheet" href="style.css" />
     <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/line-highlight/prism-line-highlight.min.css"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+    <script src="https://skulpt.org/js/skulpt.min.js" type="text/javascript"></script>
+    <script src="https://skulpt.org/js/skulpt-stdlib.js" type="text/javascript"></script>
     <style>
-        .viz-row {
-            flex-direction: column;
-            align-items: center;
-        }
+        .viz-row { flex-direction: column; align-items: center; }
     </style>
 </head>
 
@@ -22,13 +24,53 @@
     <nav-bar></nav-bar>
     <h2>N-Ary Tree</h2>
 
-    <div class="tech-panel" style="margin-top: 20px;">
-        <strong>Deskripsi Teknis:</strong> N-Ary Tree adalah generalisasi dari tree di mana setiap node dapat memiliki sejumlah N anak (bukan hanya dua). Struktur ini cocok untuk merepresentasikan hierarki kompleks seperti sistem file atau struktur organisasi.
+    <!-- Collapsible Theory & Analogy Pills -->
+    <div class="info-toggle-row">
+        <button class="info-pill-btn" id="btnToggleTech" onclick="toggleInfoPanel('tech')">
+            <span class="info-badge tech">TECH</span> Deskripsi Teknis <span class="arrow" id="arrowTech">&#9662;</span>
+        </button>
+        <button class="info-pill-btn" id="btnToggleTip" onclick="toggleInfoPanel('tip')">
+            <span class="info-badge tip">TIP</span> Analogi Dunia Nyata <span class="arrow" id="arrowTip">&#9662;</span>
+        </button>
     </div>
-    
 
-    <div id="mainScreen">
-        <div class="controls">
+    <div class="info-expand-container">
+        <div id="techPanel" class="tech-panel collapsible-info" style="display:none;">
+            <strong>Deskripsi Teknis:</strong> N-Ary Tree adalah generalisasi dari tree di mana setiap node dapat
+            memiliki sejumlah N anak (bukan hanya dua). Struktur ini cocok untuk merepresentasikan hierarki kompleks
+            seperti sistem file atau struktur organisasi.
+        </div>
+        <div id="tipPanel" class="analogy-panel collapsible-info" style="display:none;">
+            <strong>Analogi Dunia Nyata:</strong> N-Ary Tree beroperasi seperti struktur direktori (folder) di komputer
+            atau struktur organisasi perusahaan. Satu folder/atasan bisa berisi banyak sub-folder/bawahan tanpa dibatasi
+            hanya dua.
+        </div>
+    </div>
+
+    <!-- Compact Mode Switcher -->
+    <div id="modeSwitchBar" class="mode-switch-bar" style="display:none;">
+        <button class="mode-switch-btn" id="btnModeUi" onclick="selectMode('ui')">UI Input</button>
+        <button class="mode-switch-btn" id="btnModeCode" onclick="selectMode('code')">Code Input</button>
+    </div>
+
+    <!-- STEP 1: Mode selection -->
+    <div id="modeScreen" class="mode-screen">
+        <h3>Choose input mode</h3>
+        <div class="mode-cards">
+            <div class="mode-card" onclick="selectMode('ui')">
+                <div class="mode-card-title">UI Input</div>
+                <div class="mode-card-desc">Add child nodes under any parent or delete subtrees visually.</div>
+            </div>
+            <div class="mode-card" onclick="selectMode('code')">
+                <div class="mode-card-title">Code Input</div>
+                <div class="mode-card-desc">Write Python or Java code. AlgoMotion runs it and animates the N-Ary tree.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main visualization area -->
+    <div id="mainScreen" style="display:none">
+        <div class="controls" id="uiControls">
             <span class="ctrl-group">
                 <label>Insert</label>
                 <input id="insParent" type="number" placeholder="parent val"
@@ -47,49 +89,109 @@
         </div>
 
         <div class="viz-row">
-            <div class="canvas-wrapper" style="overflow: auto; max-width: 100%; max-height: 500px; border: 1px solid var(--border-color, #334155); border-radius: 8px;">
-            <canvas id="c" width="800" height="400"></canvas>
-        </div>
-            <div class="code-panel" style="width:100%; max-width:800px;">
+            <div class="canvas-wrapper canvas-tree" id="canvasWrapper">
+                <canvas id="c" width="800" height="320" style="border: none; background: transparent; box-shadow: none;"></canvas>
+            </div>
+
+            <!-- UI Mode Code Panel -->
+            <div class="code-panel" id="uiCodePanel" style="display:none; width:100%; max-width:880px;">
                 <div class="code-label">// Python - N-Ary Tree</div>
-                <pre><code id="codeDisplay" class="language-python">No operations yet.</code></pre>
+                <pre id="codePre"><code id="codeDisplay" class="language-python">No operations yet.</code></pre>
                 <div class="complexity-container" id="complexityBadges" style="display:none;">
-                    <div class="badge badge-time" id="badgeTime">Waktu: O(1)</div>
+                    <div class="badge badge-time" id="badgeTime">Waktu: O(N)</div>
                     <div class="badge badge-space" id="badgeSpace">Ruang: O(1)</div>
+                </div>
+                <div id="uiCodeFooter"
+                    style="padding: 8px 12px; border-top: 1px solid var(--panel-border); background: var(--panel-bg-soft); display: flex; justify-content: center;">
+                </div>
+            </div>
+
+            <!-- Code Playground Panel -->
+            <div class="playground-panel" id="playground" style="display:none; width:100%;">
+                <div class="pg-header">
+                    <div class="lang-tabs">
+                        <button class="lang-tab active" id="tabPython" onclick="switchLang('python')">Python</button>
+                        <button class="lang-tab" id="tabJava" onclick="switchLang('java')">Java</button>
+                    </div>
+
+                    <div class="pg-header-guide" id="pgHeaderGuide">
+                        <span class="guide-tag">Guide</span>
+                        <span class="guide-text">Write operations in <code>main()</code> &bull; e.g. <code>t.set_root(1)</code>, <code>t.insert(1, 2)</code></span>
+                    </div>
+
+                    <div class="pg-actions">
+                        <input type="file" id="pgFileInput" accept=".py,.java,.txt" style="display:none" onchange="handleFileUpload(event)">
+                        <button class="pg-btn-secondary" onclick="document.getElementById('pgFileInput').click()" title="Import code from .py or .java file">Upload</button>
+                        <button class="pg-btn-secondary" onclick="resetCode()">Reset</button>
+                        <button class="pg-btn-run" id="runBtn" onclick="runCode()">Run</button>
+                    </div>
+                </div>
+
+                <div class="pg-split">
+                    <div class="pg-pane">
+                        <div class="pg-pane-label locked">
+                            Class Definition
+                            <span class="lock-badge">read-only</span>
+                        </div>
+                        <div class="pg-locked-body" id="lockedPane">
+                            <div id="lockedEditorMount"></div>
+                        </div>
+                    </div>
+                    <div class="pg-pane">
+                        <div class="pg-pane-label editable" id="mainPaneLabel">main() — editable</div>
+                        <div class="pg-editable-body">
+                            <textarea id="codeEditor"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pg-running-label" id="runningLabel">
+                    <span>&#9654;</span> Sending to Java runtime...
+                </div>
+
+                <div class="pg-error-panel" id="errorPanel" style="display:none">
+                    <div class="pg-error-title" id="errorTitle">Error</div>
+                    <pre class="pg-error-body" id="errorBody"></pre>
+                </div>
+
+                <div class="pg-console-panel" id="consolePanel" style="display:none">
+                    <div class="pg-console-header">Console Output</div>
+                    <pre class="pg-console-body" id="consoleBody"></pre>
+                </div>
+
+                <div class="pg-anim-footer" id="pgAnimFooter">
+                    <engine-controls id="animControls"></engine-controls>
                 </div>
             </div>
         </div>
         <div id="msg" class="msg"></div>
-    
-        <div class="analogy-panel" style="margin-top: 20px;">
-        <strong>Analogi Dunia Nyata:</strong> N-Ary Tree beroperasi seperti struktur direktori (folder) di komputer atau struktur organisasi perusahaan. Satu folder/atasan bisa berisi banyak sub-folder/bawahan, tidak dibatasi hanya dua.
-    </div>
     </div>
 
     <!-- POPUP -->
     <div class="popup-overlay" id="popupOverlay">
         <div class="popup-box">
-            <div class="popup-icon">[Warning]️</div>
+            <div class="popup-icon">[Warning]</div>
             <p id="popupMsg"></p>
             <button onclick="closePopup()">OK</button>
         </div>
     </div>
-
 
     <script>
         function showPopup(message) {
             document.getElementById('popupMsg').textContent = message;
             document.getElementById('popupOverlay').classList.add('show');
         }
-
         function closePopup() {
             document.getElementById('popupOverlay').classList.remove('show');
         }
-
         document.addEventListener('click', function (e) {
             if (e.target.id === 'popupOverlay') closePopup();
         });
+    </script>
+    <script src="engine.js"></script>
+    <script src="playground.js"></script>
 
+    <script>
         const RADIUS = 20;
         const canvas = document.getElementById('c');
         const ctx = canvas.getContext('2d');
@@ -104,19 +206,86 @@
         }
 
         let root = null;
+        let activeVal = null;
+        let pgMode = 'ui';
 
+        function cloneTree(node) {
+            if (!node) return null;
+            const n = new Node(node.info);
+            n.children = node.children.map(c => cloneTree(c));
+            return n;
+        }
+
+        function fromNaryJson(obj) {
+            if (!obj) return null;
+            const n = new Node(obj.v);
+            if (Array.isArray(obj.c)) {
+                n.children = obj.c.map(child => fromNaryJson(child)).filter(Boolean);
+            }
+            return n;
+        }
+
+        function parseNarySnap(jsonStr) {
+            if (!jsonStr || jsonStr === 'null') return null;
+            try { return fromNaryJson(JSON.parse(jsonStr)); } catch (_) { return null; }
+        }
+
+        const animEngine = new AnimEngine((step) => {
+            if (step.treeJson !== undefined) {
+                root = parseNarySnap(step.treeJson);
+            } else {
+                root = cloneTree(step.treeState);
+            }
+            activeVal = step.activeVal !== undefined ? step.activeVal : null;
+            draw();
+        });
+
+        // ── Mode selection & switching ───────────────────────────
+        function selectMode(mode) {
+            pgMode = mode;
+            document.getElementById('modeScreen').style.display = 'none';
+            document.getElementById('mainScreen').style.display = 'block';
+
+            const switchBar = document.getElementById('modeSwitchBar');
+            if (switchBar) switchBar.style.display = 'inline-flex';
+            document.getElementById('btnModeUi').classList.toggle('active', mode === 'ui');
+            document.getElementById('btnModeCode').classList.toggle('active', mode === 'code');
+
+            animEngine.stopAuto();
+            if (typeof pgHighlightLine === 'function') pgHighlightLine(null);
+
+            const ctrl = document.getElementById('animControls');
+            if (mode === 'ui') {
+                document.getElementById('playground').style.display = 'none';
+                document.getElementById('uiControls').style.display = 'flex';
+                document.getElementById('uiCodePanel').style.display = 'block';
+                if (ctrl) document.getElementById('uiCodeFooter').appendChild(ctrl);
+                draw();
+                setCode('# Class Definitions for N-Ary Tree\nclass Node:\n    def __init__(self, key):\n        self.info = key\n        self.children = []\n\nroot = None');
+            } else {
+                document.getElementById('uiControls').style.display = 'none';
+                document.getElementById('uiCodePanel').style.display = 'none';
+                document.getElementById('playground').style.display = 'block';
+                if (ctrl) document.getElementById('pgAnimFooter').appendChild(ctrl);
+                draw();
+                initPlaygroundEditor();
+            }
+        }
+
+        // ── N-Ary Logic (UI mode) ────────────────────────────────
         function resetTree() {
             root = null;
-            draw();
-            setCode('# Root pointer reset to None\nroot = None');
-            setMsg('Tree has been reset.');
+            activeVal = null;
+            animEngine.loadSteps([
+                { treeState: null, activeVal: null, code: '# Root pointer reset to None\nroot = None', line: '1-2', msg: 'Tree has been reset.' }
+            ]);
         }
 
         function findNode(node, val) {
             if (!node) return null;
             if (node.info === val) return node;
-            for (let child of node.children) {
-                let res = findNode(child, val);
+            for (const child of node.children) {
+                const res = findNode(child, val);
                 if (res) return res;
             }
             return null;
@@ -125,14 +294,12 @@
         function deleteNAry(node, val) {
             if (!node) return null;
             if (node.info === val) return null;
-
             for (let i = 0; i < node.children.length; i++) {
                 if (node.children[i].info === val) {
                     node.children.splice(i, 1);
                     return node;
-                } else {
-                    deleteNAry(node.children[i], val);
                 }
+                deleteNAry(node.children[i], val);
             }
             return node;
         }
@@ -144,20 +311,23 @@
             if (isNaN(cVal)) { showPopup('Please enter a valid number for child value.'); return; }
             if (findNode(root, cVal)) { showPopup('Value ' + cVal + ' already exists.'); return; }
 
+            let msg = '';
             if (!root) {
                 root = new Node(cVal);
-                setMsg('Inserted root node ' + cVal + '.');
+                msg = 'Inserted root node ' + cVal + '.';
             } else {
                 const pVal = parseFloat(pValStr);
                 if (isNaN(pVal)) { showPopup('Please enter a valid parent value.'); return; }
-                let pNode = findNode(root, pVal);
+                const pNode = findNode(root, pVal);
                 if (!pNode) { showPopup('Parent ' + pVal + ' not found.'); return; }
                 pNode.children.push(new Node(cVal));
-                setMsg('Inserted ' + cVal + ' under parent ' + pVal + '.');
+                msg = 'Inserted ' + cVal + ' under parent ' + pVal + '.';
             }
-            draw();
-            setCode(`class Node:\n    def __init__(self, key):\n        self.info = key\n        self.children = []\n\n# Node Inserted`);
+            const code = `def insert(self, parent_val, child_val):\n    parent = self.find(self.root, parent_val)\n    if parent:\n        parent.children.append(Node(child_val))`;
             setComplexity('O(N)', 'O(1)');
+            animEngine.loadSteps([
+                { treeState: cloneTree(root), activeVal: cVal, code, line: '2-4', msg }
+            ]);
             document.getElementById('insParent').value = '';
             document.getElementById('insChild').value = '';
         }
@@ -165,91 +335,73 @@
         function doDelete() {
             const val = parseFloat(document.getElementById('delVal').value);
             if (isNaN(val)) { showPopup('Please enter a valid number to delete.'); return; }
-
             if (!findNode(root, val)) { showPopup('Value ' + val + ' not found in tree.'); return; }
 
-            if (root.info === val) {
-                root = null;
-            } else {
-                deleteNAry(root, val);
-            }
-            draw();
-            setCode(`def delete(self, root, key):\n    # Removes subtree rooted at key\n    pass`);
+            const before = cloneTree(root);
+            if (root.info === val) root = null;
+            else deleteNAry(root, val);
+
+            const code = `def delete(self, val):\n    # Removes subtree rooted at ${val}\n    if self.root.info == val:\n        self.root = None`;
             setComplexity('O(N)', 'O(1)');
-            setMsg('Deleted subtree rooted at ' + val + '.');
+            animEngine.loadSteps([
+                { treeState: before, activeVal: val, code, line: '2', msg: 'Locating subtree ' + val + '...' },
+                { treeState: cloneTree(root), activeVal: null, code, line: '3-4', msg: 'Deleted subtree rooted at ' + val + '.' }
+            ]);
             document.getElementById('delVal').value = '';
         }
 
+        // ── Drawing ──────────────────────────────────────────────
         function calcTree(node, x, y, dx) {
             if (!node) return;
             node.x = x;
             node.y = y;
-            let n = node.children.length;
+            const n = node.children.length;
             if (n === 0) return;
             if (n === 1) {
-                calcTree(node.children[0], x, y + 70, dx / 2);
+                calcTree(node.children[0], x, y + 68, Math.max(30, dx / 2));
             } else {
-                let startX = x - dx;
-                let stepX = (2 * dx) / (n - 1);
+                const startX = x - dx;
+                const stepX = (2 * dx) / (n - 1);
                 for (let i = 0; i < n; i++) {
-                    calcTree(node.children[i], startX + i * stepX, y + 70, dx / 2);
+                    calcTree(node.children[i], startX + i * stepX, y + 68, Math.max(30, dx / n));
                 }
             }
         }
 
-        function drawConnections(node) {
+        function drawConnections(node, colEdge) {
             if (!node) return;
             ctx.lineWidth = 2;
-            ctx.strokeStyle = '#555';
-
-            for (let child of node.children) {
-                ctx.beginPath();
-                ctx.moveTo(node.x, node.y);
-                ctx.lineTo(child.x, child.y);
-                ctx.stroke();
-                drawConnections(child);
+            ctx.strokeStyle = colEdge;
+            for (const child of node.children) {
+                ctx.beginPath(); ctx.moveTo(node.x, node.y); ctx.lineTo(child.x, child.y); ctx.stroke();
+                drawConnections(child, colEdge);
             }
         }
 
-        function drawNodes(node) {
+        function drawNodes(node, colors) {
             if (!node) return;
-
+            const isActive = (activeVal !== null && node.info === activeVal);
             ctx.beginPath();
             ctx.arc(node.x, node.y, RADIUS, 0, 2 * Math.PI);
-            ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--panel-bg');
+            ctx.fillStyle = isActive ? colors.accent : colors.bg;
             ctx.fill();
-            ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--canvas-border');
-            ctx.lineWidth = 2;
+            ctx.strokeStyle = isActive ? colors.highlight : colors.border;
+            ctx.lineWidth = isActive ? 2.5 : 2;
             ctx.stroke();
 
-            ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--canvas-text');
-            ctx.font = 'bold 15px Arial';
+            ctx.fillStyle = isActive ? colors.accentText : colors.text;
+            ctx.font = 'bold 14px monospace';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(node.info, node.x, node.y);
 
-            for (let child of node.children) {
-                drawNodes(child);
-            }
-        }
-
-        
-        function getDepth(node) {
-            if (!node) return 0;
-            let maxChildDepth = 0;
-            for (let child of node.children) {
-                let d = getDepth(child);
-                if (d > maxChildDepth) maxChildDepth = d;
-            }
-            return 1 + maxChildDepth;
+            for (const child of node.children) drawNodes(child, colors);
         }
 
         function getBreadth(node) {
             if (!node) return 0;
             if (node.children.length === 0) return 1;
-            let sum = 0;
-            for (let child of node.children) sum += getBreadth(child);
-            return sum;
+            return node.children.reduce((s, c) => s + getBreadth(c), 0);
         }
 
         function getNodeBoundsNary(node, bounds) {
@@ -257,59 +409,69 @@
             if (node.x < bounds.minX) bounds.minX = node.x;
             if (node.x > bounds.maxX) bounds.maxX = node.x;
             if (node.y > bounds.maxY) bounds.maxY = node.y;
-            for (let child of node.children) getNodeBoundsNary(child, bounds);
+            for (const child of node.children) getNodeBoundsNary(child, bounds);
+        }
+
+        function shiftNodesNary(node, dx) {
+            if (!node) return;
+            node.x += dx;
+            for (const child of node.children) shiftNodesNary(child, dx);
         }
 
         function resizeCanvasForTree() {
             if (!root) {
                 canvas.width = 800;
-                canvas.height = 400;
+                canvas.height = 280;
                 return;
             }
-            let b = getBreadth(root);
-            let d = getDepth(root);
-            let initDx = Math.max(40, b * 35);
-            calcTree(root, 0, RADIUS + 10, initDx);
-            
-            let bounds = { minX: Infinity, maxX: -Infinity, maxY: 0 };
+            const b = getBreadth(root);
+            const initDx = Math.max(55, b * 40);
+            calcTree(root, 0, RADIUS + 18, initDx);
+
+            const bounds = { minX: Infinity, maxX: -Infinity, maxY: 0 };
             getNodeBoundsNary(root, bounds);
-            
-            let padding = RADIUS + 30;
-            let reqWidth = Math.max(800, (bounds.maxX - bounds.minX) + padding * 2);
-            let reqHeight = Math.max(400, bounds.maxY + padding + 20);
-            
+
+            const padding = RADIUS + 30;
+            const reqWidth = Math.max(800, (bounds.maxX - bounds.minX) + padding * 2);
+            const reqHeight = Math.max(280, bounds.maxY + padding + 16);
             canvas.width = reqWidth;
             canvas.height = reqHeight;
-            
-            let offsetX = (reqWidth / 2) - ((bounds.minX + bounds.maxX) / 2);
+
+            const offsetX = (reqWidth / 2) - ((bounds.minX + bounds.maxX) / 2);
             shiftNodesNary(root, offsetX);
-            
-            let wrapper = canvas.parentElement;
+
+            const wrapper = canvas.parentElement;
             if (wrapper && wrapper.classList.contains('canvas-wrapper')) {
                 wrapper.scrollLeft = (canvas.width - wrapper.clientWidth) / 2;
             }
-        }
-        
-        function shiftNodesNary(node, dx) {
-            if (!node) return;
-            node.x += dx;
-            for (let child of node.children) shiftNodesNary(child, dx);
         }
 
         function draw() {
             resizeCanvasForTree();
             ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const rs = getComputedStyle(document.documentElement);
+            const colors = {
+                bg: rs.getPropertyValue('--canvas-filled').trim() || '#151a26',
+                border: rs.getPropertyValue('--canvas-border').trim() || '#64a8e0',
+                highlight: rs.getPropertyValue('--canvas-highlight').trim() || '#4ec9b0',
+                accent: rs.getPropertyValue('--accent').trim() || '#64a8e0',
+                accentText: rs.getPropertyValue('--accent-text').trim() || '#0b0e14',
+                text: rs.getPropertyValue('--canvas-text').trim() || '#e0e3eb',
+                emptyText: rs.getPropertyValue('--canvas-text-empty').trim() || '#3e4558',
+                edge: rs.getPropertyValue('--panel-border-strong').trim() || '#475569'
+            };
+
             if (!root) {
-                ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--canvas-text-empty');
-                ctx.font = '15px Arial';
+                ctx.fillStyle = colors.emptyText;
+                ctx.font = '14px Arial, sans-serif';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText('Tree is empty', canvas.width / 2, canvas.height / 2);
+                ctx.fillText('N-Ary Tree is empty (root -> NULL)', canvas.width / 2, canvas.height / 2);
                 return;
             }
-            // positions already calculated by resizeCanvasForTree()
-            drawConnections(root);
-            drawNodes(root);
+            drawConnections(root, colors.edge);
+            drawNodes(root, colors);
         }
 
         function setCode(t) {
@@ -322,18 +484,336 @@
             document.getElementById('badgeTime').textContent = 'Waktu: ' + time;
             document.getElementById('badgeSpace').textContent = 'Ruang: ' + space;
         }
-        function setMsg(t) { document.getElementById('msg').textContent = t; }
 
-        draw();
-        setCode('# Class Definitions for N-Ary Tree\nclass Node:\n    def __init__(self, key):\n        self.info = key\n        self.children = []\n\nroot = None');
+        window.addEventListener('themeChanged', () => { if (typeof draw === 'function') draw(); });
 
-        window.addEventListener('themeChanged', () => {
-            if (typeof draw === 'function') draw();
+        // ── NAryTree Code Playground Configuration ───────────────
+        const PYTHON_CLASS_LOCKED = `class Node:
+    def __init__(self, key):
+        self.info = key
+        self.children = []
+
+class NAryTree:
+    def __init__(self):
+        self.root = None
+
+    def set_root(self, key):
+        self.root = Node(key)
+
+    def _find(self, node, key):
+        if node is None:
+            return None
+        if node.info == key:
+            return node
+        for c in node.children:
+            res = self._find(c, key)
+            if res is not None:
+                return res
+        return None
+
+    def insert(self, parent_key, child_key):
+        if self.root is None:
+            self.root = Node(child_key)
+            return
+        parent = self._find(self.root, parent_key)
+        if parent is not None:
+            parent.children.append(Node(child_key))
+
+    def delete(self, key):
+        if self.root is None:
+            return
+        if self.root.info == key:
+            self.root = None
+            return
+        self._delete_rec(self.root, key)
+
+    def _delete_rec(self, node, key):
+        for i in range(len(node.children)):
+            if node.children[i].info == key:
+                node.children.pop(i)
+                return True
+            if self._delete_rec(node.children[i], key):
+                return True
+        return False`;
+
+        const JAVA_CLASS_LOCKED = `import java.util.*;
+
+public class NAryTree {
+    private static class Node {
+        int info;
+        List<Node> children = new ArrayList<>();
+        Node(int key) { this.info = key; }
+    }
+
+    private Node root;
+
+    public NAryTree() { this.root = null; }
+
+    public void setRoot(int key) { this.root = new Node(key); }
+
+    private Node find(Node node, int key) {
+        if (node == null) return null;
+        if (node.info == key) return node;
+        for (Node c : node.children) {
+            Node res = find(c, key);
+            if (res != null) return res;
+        }
+        return null;
+    }
+
+    public void insert(int parentKey, int childKey) {
+        if (root == null) { root = new Node(childKey); return; }
+        Node p = find(root, parentKey);
+        if (p != null) p.children.add(new Node(childKey));
+    }
+
+    public void delete(int key) {
+        if (root == null) return;
+        if (root.info == key) { root = null; return; }
+        deleteRec(root, key);
+    }
+
+    private boolean deleteRec(Node node, int key) {
+        for (int i = 0; i < node.children.size(); i++) {
+            if (node.children.get(i).info == key) {
+                node.children.remove(i);
+                return true;
+            }
+            if (deleteRec(node.children.get(i), key)) return true;
+        }
+        return false;
+    }
+}`;
+
+        const JAVA_CLASS_INSTRUMENTED = `import java.util.*;
+
+public class NAryTree {
+    private static class Node {
+        int info;
+        List<Node> children = new ArrayList<>();
+        Node(int key) { this.info = key; }
+    }
+
+    private Node root;
+
+    private static int __amLine() {
+        StackTraceElement[] st = Thread.currentThread().getStackTrace();
+        for (StackTraceElement e : st) {
+            if ("main".equals(e.getMethodName())) return e.getLineNumber();
+        }
+        return st.length > 3 ? st[3].getLineNumber() : -1;
+    }
+
+    private static String __amJson(Node n) {
+        if (n == null) return "null";
+        StringBuilder sb = new StringBuilder();
+        sb.append("{\\"v\\":").append(n.info).append(",\\"c\\":[");
+        for (int i = 0; i < n.children.size(); i++) {
+            if (i > 0) sb.append(",");
+            sb.append(__amJson(n.children.get(i)));
+        }
+        sb.append("]}");
+        return sb.toString();
+    }
+
+    public NAryTree() {
+        this.root = null;
+        System.out.println("__AM__:" + __amLine() + ":INIT:");
+    }
+
+    public void setRoot(int key) {
+        int ln = __amLine();
+        this.root = new Node(key);
+        System.out.println("__AM__:" + ln + ":SET_ROOT:" + key + "|" + __amJson(root));
+    }
+
+    private Node find(Node node, int key) {
+        if (node == null) return null;
+        if (node.info == key) return node;
+        for (Node c : node.children) {
+            Node res = find(c, key);
+            if (res != null) return res;
+        }
+        return null;
+    }
+
+    public void insert(int parentKey, int childKey) {
+        int ln = __amLine();
+        if (root == null) { root = new Node(childKey); }
+        else {
+            Node p = find(root, parentKey);
+            if (p != null) p.children.add(new Node(childKey));
+        }
+        System.out.println("__AM__:" + ln + ":INSERT:" + parentKey + "," + childKey + "|" + __amJson(root));
+    }
+
+    public void delete(int key) {
+        int ln = __amLine();
+        if (root != null) {
+            if (root.info == key) root = null;
+            else deleteRec(root, key);
+        }
+        System.out.println("__AM__:" + ln + ":DELETE:" + key + "|" + __amJson(root));
+    }
+
+    private boolean deleteRec(Node node, int key) {
+        for (int i = 0; i < node.children.size(); i++) {
+            if (node.children.get(i).info == key) { node.children.remove(i); return true; }
+            if (deleteRec(node.children.get(i), key)) return true;
+        }
+        return false;
+    }
+}`;
+
+        const PYTHON_BRIDGE = `
+# AlgoMotion Bridge
+try:
+    _am_orig_init = NAryTree.__init__
+    _am_orig_root = NAryTree.set_root
+    _am_orig_ins  = NAryTree.insert
+    _am_orig_del  = NAryTree.delete
+
+    def _am_to_json(n):
+        if n is None:
+            return 'null'
+        kids = ','.join([_am_to_json(c) for c in n.children])
+        return '{"v":' + str(n.info) + ',"c":[' + kids + ']}'
+
+    def _am_init(self):
+        _am_orig_init(self)
+        _am_init_mark()
+
+    def _am_root(self, key):
+        _am_orig_root(self, key)
+        _am_record(_am_to_json(self.root), key, 'set_root(' + str(key) + ')', 'set_root')
+
+    def _am_ins(self, p, c):
+        _am_orig_ins(self, p, c)
+        _am_record(_am_to_json(self.root), c, 'insert(' + str(p) + ', ' + str(c) + ')', 'insert')
+
+    def _am_del(self, key):
+        _am_orig_del(self, key)
+        _am_record(_am_to_json(self.root), None, 'delete(' + str(key) + ')', 'delete')
+
+    NAryTree.__init__ = _am_init
+    NAryTree.set_root = _am_root
+    NAryTree.insert   = _am_ins
+    NAryTree.delete   = _am_del
+except NameError:
+    pass
+`;
+
+        new AlgoPlayground({
+            className: 'NAryTree',
+            animEngine: animEngine,
+            pythonClassLocked: PYTHON_CLASS_LOCKED,
+            javaClassLocked: JAVA_CLASS_LOCKED,
+            javaClassInstrumented: JAVA_CLASS_INSTRUMENTED,
+            pythonBridge: PYTHON_BRIDGE,
+            pythonMethods: ['set_root', 'insert', 'delete'],
+            noStepsMessage: 'No set_root(), insert(), or delete() calls were detected.\nMake sure you create an NAryTree and call operations on it.',
+            guideHtml: {
+                python: 'Write operations in <code>main()</code> &bull; e.g. <code>t.set_root(1)</code>, <code>t.insert(1, 2)</code>',
+                java: 'Write operations in <code>main()</code> &bull; e.g. <code>t.setRoot(1);</code>, <code>t.insert(1, 2);</code>'
+            },
+            getPythonMain: () => `t = NAryTree()\nt.set_root(1)\nt.insert(1, 2)\nt.insert(1, 3)\nt.insert(1, 4)\nt.insert(2, 5)\nt.insert(2, 6)\nt.delete(3)`,
+            getJavaMain: () => `NAryTree t = new NAryTree();\nt.setRoot(1);\nt.insert(1, 2);\nt.insert(1, 3);\nt.insert(1, 4);\nt.insert(2, 5);\nt.insert(2, 6);\nt.delete(3);`,
+            classLineMap: {
+                python: {
+                    init:     [6, 7],
+                    set_root: [9, 10],
+                    insert:   [23, 27, 29],
+                    delete:   [31, 37]
+                },
+                java: {
+                    init:     [11],
+                    set_root: [13],
+                    insert:   [25, 27, 28],
+                    delete:   [31, 34]
+                }
+            },
+            setupPythonBuiltins(ctx) {
+                Sk.builtins['_am_init_mark'] = new Sk.builtin.func(() => {
+                    if (ctx.initLine === null) ctx.initLine = ctx.currentLine;
+                    return Sk.builtin.none.none$;
+                });
+                Sk.builtins['_am_record'] = new Sk.builtin.func((skJson, skActive, skMsg, skOp) => {
+                    const jsonStr = skJson && skJson.v !== undefined ? String(skJson.v) : 'null';
+                    const act = (skActive && skActive !== Sk.builtin.none.none$ && skActive.v !== undefined)
+                        ? Number(skActive.v) : null;
+                    const msg = skMsg && skMsg.v !== undefined ? String(skMsg.v) : String(skMsg);
+                    const op = skOp && skOp.v !== undefined ? String(skOp.v) : 'insert';
+                    ctx.pushStep({
+                        treeJson: jsonStr,
+                        activeVal: act,
+                        code: '# ' + msg + '\n\n' + ctx.userMain,
+                        line: '',
+                        msg: msg,
+                        pgLine: { main: ctx.currentLine, locked: ctx.classLines[op] || null }
+                    });
+                    return Sk.builtin.none.none$;
+                });
+            },
+            createJavaRunState: () => ({}),
+            onJavaToken(op, payload, callerLine, ctx) {
+                if (op === 'INIT') { if (ctx.initLine === null) ctx.initLine = callerLine; return; }
+                const sep = payload.indexOf('|');
+                const argStr = sep !== -1 ? payload.slice(0, sep) : payload;
+                const jsonStr = sep !== -1 ? payload.slice(sep + 1) : 'null';
+                if (op === 'SET_ROOT') {
+                    ctx.pushStep({
+                        treeJson: jsonStr,
+                        activeVal: parseFloat(argStr),
+                        code: '// setRoot(' + argStr + ')',
+                        line: '',
+                        msg: 'setRoot(' + argStr + ')',
+                        pgLine: { main: callerLine, locked: ctx.classLines.set_root }
+                    });
+                } else if (op === 'INSERT') {
+                    const parts = argStr.split(',');
+                    ctx.pushStep({
+                        treeJson: jsonStr,
+                        activeVal: parseFloat(parts[1]),
+                        code: '// insert(' + argStr + ')',
+                        line: '',
+                        msg: 'insert(' + parts[0] + ', ' + parts[1] + ')',
+                        pgLine: { main: callerLine, locked: ctx.classLines.insert }
+                    });
+                } else if (op === 'DELETE') {
+                    ctx.pushStep({
+                        treeJson: jsonStr,
+                        activeVal: null,
+                        code: '// delete(' + argStr + ')',
+                        line: '',
+                        msg: 'delete(' + argStr + ')',
+                        pgLine: { main: callerLine, locked: ctx.classLines.delete }
+                    });
+                }
+            },
+            onRunComplete(lang, ctx) {
+                const last = ctx.steps.length > 0 ? ctx.steps[ctx.steps.length - 1].treeJson : 'null';
+                root = parseNarySnap(last);
+                activeVal = null;
+            },
+            buildInitStep(lang, sourceLabel, ctx) {
+                return {
+                    treeJson: 'null',
+                    activeVal: null,
+                    code: lang === 'python' ? '# Playground started' : `// [${sourceLabel}] Initialized`,
+                    line: '',
+                    msg: `${sourceLabel}: initialized NAryTree()`,
+                    pgLine: ctx.initLine !== null
+                        ? { main: ctx.initLine, locked: ctx.classLines.init || null }
+                        : null,
+                    consoleOut: ctx.steps.length === 0 ? ctx.consoleBuf : ''
+                };
+            }
         });
     </script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+    <script
+        src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/line-highlight/prism-line-highlight.min.js"></script>
 </body>
 
 </html>
-

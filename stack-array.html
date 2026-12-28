@@ -15,322 +15,6 @@
     <!-- Skulpt (Python runtime) -->
     <script src="https://skulpt.org/js/skulpt.min.js" type="text/javascript"></script>
     <script src="https://skulpt.org/js/skulpt-stdlib.js" type="text/javascript"></script>
-    <style>
-        /* ── Mode selection screen ───────────────────────────── */
-        .mode-screen {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 16px;
-            padding: 32px 20px;
-        }
-
-        .mode-screen h3 {
-            margin: 0;
-            font-size: 1rem;
-            color: var(--text-muted);
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
-        }
-
-        .mode-cards {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            align-items: center;
-            width: 100%;
-        }
-
-        .mode-card {
-            background: var(--panel-bg-soft);
-            border: 1px solid var(--panel-border);
-            border-radius: 10px;
-            padding: 18px 28px;
-            cursor: pointer;
-            transition: border-color 0.15s, transform 0.1s;
-            text-align: center;
-            width: 360px;
-            max-width: 90%;
-            box-sizing: border-box;
-        }
-
-        .mode-card:hover {
-            border-color: var(--accent);
-            transform: translateY(-2px);
-        }
-
-        .mode-card-title {
-            font-weight: 700;
-            font-size: 1rem;
-            color: var(--text-main);
-            margin-bottom: 6px;
-        }
-
-        .mode-card-desc {
-            font-size: 0.78rem;
-            color: var(--text-muted);
-        }
-
-        /* ── Canvas Card Wrapper ───────────────────────────────── */
-        .canvas-wrapper {
-            background: var(--panel-bg);
-            border: 1px solid var(--panel-border);
-            border-radius: var(--r-lg);
-            box-shadow: var(--shadow-md);
-            max-width: 100%;
-            min-width: 280px;
-            height: 500px;
-            max-height: 500px;
-            overflow-y: auto;
-            overflow-x: hidden;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 16px;
-            box-sizing: border-box;
-            position: relative;
-            scrollbar-width: thin;
-            scrollbar-color: var(--panel-border) var(--bg-sunken);
-        }
-
-        .canvas-wrapper::-webkit-scrollbar {
-            width: 6px;
-        }
-
-        .canvas-wrapper::-webkit-scrollbar-track {
-            background: var(--bg-sunken);
-            border-radius: var(--r-pill);
-        }
-
-        .canvas-wrapper::-webkit-scrollbar-thumb {
-            background: var(--panel-border);
-            border-radius: var(--r-pill);
-        }
-
-        .canvas-wrapper::-webkit-scrollbar-thumb:hover {
-            background: var(--accent);
-        }
-
-        /* ── Embedded Playground panel (replaces codebar in viz-row) ── */
-        .playground-panel {
-            background: var(--panel-bg);
-            border: 1px solid var(--panel-border);
-            border-radius: var(--r-lg);
-            box-shadow: var(--shadow-md);
-            overflow: hidden;
-            flex: 1 1 720px;
-            min-width: 300px;
-            max-width: 880px;
-            text-align: left;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .pg-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 8px 14px;
-            background: var(--panel-bg-soft);
-            border-bottom: 1px solid var(--panel-border);
-            gap: 12px;
-            flex-wrap: nowrap;
-        }
-
-        .lang-tabs,
-        .pg-actions {
-            flex-shrink: 0;
-        }
-
-        .pg-header-guide {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            font-size: 11.5px;
-            color: var(--text-muted);
-            background: var(--bg-sunken);
-            padding: 4px 12px;
-            border-radius: var(--r-pill);
-            border: 1px solid var(--panel-border);
-            white-space: nowrap;
-            min-width: 0;
-            flex-shrink: 1;
-        }
-
-        .pg-header-guide .guide-text {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .pg-header-guide .guide-tag {
-            font-size: 10px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            color: var(--accent);
-            background: var(--accent-soft);
-            padding: 1px 6px;
-            border-radius: 4px;
-        }
-
-        .pg-header-guide code {
-            font-family: var(--font-mono);
-            color: var(--text-main);
-            background: rgba(255, 255, 255, 0.08);
-            padding: 1px 4px;
-            border-radius: 3px;
-            font-size: 11px;
-        }
-
-        .pg-anim-footer {
-            padding: 10px 14px;
-            background: var(--panel-bg-soft);
-            border-top: 1px solid var(--panel-border);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        /* ── Two-panel playground (Strictly balanced & adaptive) ────── */
-        .pg-split {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-            gap: 0;
-            border-bottom: 1px solid var(--panel-border);
-            overflow: hidden;
-            width: 100%;
-        }
-
-        .pg-pane {
-            display: flex;
-            flex-direction: column;
-            min-width: 0;
-            overflow: hidden;
-        }
-
-        .pg-pane:first-child {
-            border-right: 1px solid var(--panel-border);
-        }
-
-        .pg-pane-label {
-            padding: 6px 12px;
-            font-size: 0.7rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            border-bottom: 1px solid var(--panel-border);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            min-width: 0;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .pg-pane-label.locked {
-            background: var(--bg-sunken);
-            color: var(--text-faint);
-        }
-
-        .pg-pane-label.editable {
-            background: var(--panel-bg-soft);
-            color: var(--accent);
-        }
-
-        .lock-badge {
-            font-size: 0.65rem;
-            padding: 1px 6px;
-            border-radius: 3px;
-            background: rgba(255, 255, 255, 0.06);
-            color: var(--text-faint);
-        }
-
-        .pg-locked-body {
-            background: var(--bg-sunken);
-            overflow: hidden;
-            flex: 1;
-            min-width: 0;
-        }
-
-        .pg-locked-body pre {
-            margin: 0;
-            padding: 12px;
-            font-size: 12px;
-            line-height: 1.5;
-            color: var(--text-faint);
-            font-family: var(--font-mono);
-            white-space: pre;
-        }
-
-        .pg-editable-body {
-            flex: 1;
-            background: var(--bg-sunken);
-            min-width: 0;
-            overflow: hidden;
-        }
-
-        /* Responsive adaptation: on screens <= 860px, stack vertically so code is never squeezed */
-        @media (max-width: 860px) {
-            .canvas-wrapper {
-                height: 380px;
-                max-height: 380px;
-            }
-            .pg-split {
-                grid-template-columns: 1fr;
-            }
-            .pg-pane:first-child {
-                border-right: none;
-                border-bottom: 1px solid var(--panel-border);
-            }
-        }
-
-        /* Error panel below the split */
-        .pg-error-panel {
-            background: rgba(200, 50, 50, 0.12);
-            border: 1px solid rgba(200, 50, 50, 0.35);
-            border-radius: 6px;
-            margin-top: 10px;
-            overflow: hidden;
-        }
-
-        .pg-error-title {
-            background: rgba(200, 50, 50, 0.25);
-            padding: 6px 12px;
-            font-size: 0.7rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: #f87171;
-        }
-
-        .pg-error-body {
-            margin: 0;
-            padding: 10px 14px;
-            font-size: 0.82rem;
-            color: #fca5a5;
-            font-family: var(--font-mono);
-            white-space: pre-wrap;
-        }
-
-        /* Java running spinner */
-        .pg-running-label {
-            display: none;
-            align-items: center;
-            gap: 8px;
-            font-size: 0.8rem;
-            color: var(--text-muted);
-            margin-top: 8px;
-        }
-
-        .pg-running-label.active {
-            display: flex;
-        }
-    </style>
 </head>
 
 <body>
@@ -360,6 +44,12 @@
             atau tumpukan piring di prasmanan. Piring terakhir yang Anda taruh (Push) adalah piring pertama yang harus
             Anda ambil (Pop) — prinsip LIFO (Last In, First Out).
         </div>
+    </div>
+
+    <!-- Compact Mode Switcher (visible once user enters UI or Code mode) -->
+    <div id="modeSwitchBar" class="mode-switch-bar" style="display:none;">
+        <button class="mode-switch-btn" id="btnModeUi" onclick="selectMode('ui')">UI Input</button>
+        <button class="mode-switch-btn" id="btnModeCode" onclick="selectMode('code')">Code Input</button>
     </div>
 
     <!-- STEP 1: Mode selection -->
@@ -405,7 +95,7 @@
         </div>
 
         <div class="viz-row">
-            <div class="canvas-wrapper" id="canvasWrapper">
+            <div class="canvas-wrapper canvas-card" id="canvasWrapper">
                 <canvas id="c" style="border: none; background: transparent; box-shadow: none;"></canvas>
             </div>
 
@@ -473,6 +163,11 @@
                     <pre class="pg-error-body" id="errorBody"></pre>
                 </div>
 
+                <div class="pg-console-panel" id="consolePanel" style="display:none">
+                    <div class="pg-console-header">Console Output</div>
+                    <pre class="pg-console-body" id="consoleBody"></pre>
+                </div>
+
                 <!-- Step-by-step playback controls placed below the Code Playground -->
                 <div class="pg-anim-footer" id="pgAnimFooter">
                     <engine-controls id="animControls"></engine-controls>
@@ -485,7 +180,7 @@
     <!-- POPUP -->
     <div class="popup-overlay" id="popupOverlay">
         <div class="popup-box">
-            <div class="popup-icon">[Warning]️</div>
+            <div class="popup-icon">[Warning]</div>
             <p id="popupMsg"></p>
             <button onclick="closePopup()">OK</button>
         </div>
@@ -504,21 +199,10 @@
         });
     </script>
     <script src="engine.js"></script>
+    <script src="playground.js"></script>
 
     <script>
-        // ── Info Panels Toggle (TECH & TIP) ───────────────────────
-        function toggleInfoPanel(type) {
-            const isTech = type === 'tech';
-            const panel = document.getElementById(isTech ? 'techPanel' : 'tipPanel');
-            const btn = document.getElementById(isTech ? 'btnToggleTech' : 'btnToggleTip');
-            if (!panel || !btn) return;
-
-            const isVisible = panel.style.display !== 'none';
-            panel.style.display = isVisible ? 'none' : 'block';
-            btn.classList.toggle('active', !isVisible);
-        }
-
-        const CELL_W = 160, CELL_H = 50, CELL_X = 20;
+        const CELL_W = 160, CELL_H = 50;
         const canvas = document.getElementById('c');
         const ctx = canvas.getContext('2d');
 
@@ -531,17 +215,43 @@
             draw();
         });
 
-        // ── Mode selection ───────────────────────────────────────
+        // ── Mode selection & switching ───────────────────────────
         function selectMode(mode) {
+            const wasInModeScreen = document.getElementById('modeScreen').style.display !== 'none';
             pgMode = mode;
             document.getElementById('modeScreen').style.display = 'none';
 
+            const switchBar = document.getElementById('modeSwitchBar');
+            if (switchBar) switchBar.style.display = 'inline-flex';
+            const btnUi = document.getElementById('btnModeUi');
+            const btnCode = document.getElementById('btnModeCode');
+            if (btnUi) btnUi.classList.toggle('active', mode === 'ui');
+            if (btnCode) btnCode.classList.toggle('active', mode === 'code');
+
+            animEngine.stopAuto();
+            if (typeof pgHighlightLine === 'function') pgHighlightLine(null);
+
             if (mode === 'ui') {
-                document.getElementById('initScreen').style.display = 'block';
+                document.getElementById('playground').style.display = 'none';
+                if (!wasInModeScreen && maxSize > 0) {
+                    document.getElementById('initScreen').style.display = 'none';
+                    document.getElementById('mainScreen').style.display = 'block';
+                    document.getElementById('uiControls').style.display = 'flex';
+                    document.getElementById('uiCodePanel').style.display = 'block';
+                    const ctrl = document.getElementById('animControls');
+                    if (ctrl) document.getElementById('uiCodeFooter').appendChild(ctrl);
+                    const sizeInput = document.getElementById('sizeInput');
+                    if (sizeInput) sizeInput.value = maxSize;
+                    resizeCanvas();
+                    draw();
+                    setCode('# ADT Stack (Static Structure)\nclass StackArray:\n    max_size = ' + maxSize + '\n    top = ' + (stack.length - 1));
+                } else {
+                    document.getElementById('mainScreen').style.display = 'none';
+                    document.getElementById('initScreen').style.display = 'block';
+                }
             } else {
-                // Code mode: skip size prompt, go straight to canvas + playground
-                maxSize = 5; // default until user's code sets it via _am_set_size
-                stack = [];
+                if (maxSize <= 0) maxSize = 5;
+                document.getElementById('initScreen').style.display = 'none';
                 document.getElementById('uiControls').style.display = 'none';
                 document.getElementById('uiCodePanel').style.display = 'none';
                 document.getElementById('playground').style.display = 'block';
@@ -554,9 +264,9 @@
             }
         }
 
-        // ── Stack init (UI mode) ─────────────────────────────────
+        // ── Stack operations (UI mode) ───────────────────────────
         function initStack() {
-            const size = parseInt(document.getElementById('sizeInput').value);
+            const size = parseInt(document.getElementById('sizeInput').value, 10);
             if (!size || size < 1) { showPopup('Please enter a valid size.'); return; }
             maxSize = Math.min(100, Math.max(1, size));
             stack = [];
@@ -569,7 +279,7 @@
             if (ctrl) document.getElementById('uiCodeFooter').appendChild(ctrl);
             resizeCanvas();
             draw();
-            setCode('# Create ADT Stack (Static Structure)\nclass Stack:\n    # Limitations: Space O(n)\n    max_size = ' + size);
+            setCode('# Create ADT Stack (Static Structure)\nclass StackArray:\n    # Limitations: Space O(n)\n    max_size = ' + maxSize);
         }
 
         function resetStack() {
@@ -583,10 +293,10 @@
             const val = parseFloat(document.getElementById('pushVal').value);
             if (isNaN(val)) { showPopup('Please enter a value to push.'); return; }
             if (stack.length >= maxSize) {
-                showPopup('[Warning]️ Stack Overflow! Kapasitas penuh.');
+                showPopup('Stack Overflow! Kapasitas penuh.');
                 return;
             }
-            let steps = [];
+            const steps = [];
             const baseCode = `def push(self, X):\n    # X = ${val}\n    self.top = self.top + 1\n    self.items[self.top] = X\n    return`;
             steps.push({ stackState: [...stack], code: baseCode, line: "1-2", msg: "Memulai push(" + val + ")" });
             stack.push(val);
@@ -599,10 +309,10 @@
 
         function doPop() {
             if (stack.length === 0) {
-                showPopup('[Warning]️ Stack Underflow! Anda tidak bisa Pop dari Stack kosong.');
+                showPopup('Stack Underflow! Anda tidak bisa Pop dari Stack kosong.');
                 return;
             }
-            let steps = [];
+            const steps = [];
             const val = stack[stack.length - 1];
             const baseCode = `def pop(self):\n    X = self.items[self.top]\n    self.top = self.top - 1\n    return X\n    \n# removed_val = ${val}`;
             steps.push({ stackState: [...stack], code: baseCode, line: "2", msg: "Menyimpan nilai teratas X = " + val });
@@ -615,13 +325,14 @@
 
         function doIsEmpty() {
             const empty = stack.length === 0;
-            const baseCode = `def isEmpty(self):\n    return self.top == 0\n\n# status = ${empty}`;
+            const baseCode = `def is_empty(self):\n    return self.top == -1\n\n# status = ${empty}`;
             animEngine.loadSteps([
-                { stackState: [...stack], code: baseCode, line: "2", msg: "Mengecek apakah top == 0 (" + empty + ")" }
+                { stackState: [...stack], code: baseCode, line: "2", msg: "Mengecek apakah top == -1 (" + empty + ")" }
             ]);
             setComplexity('O(1)', 'O(1)');
         }
 
+        // ── Canvas Rendering ─────────────────────────────────────
         function draw() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             if (maxSize <= 0) return;
@@ -641,12 +352,12 @@
             const cellX = Math.round((canvas.width - CELL_W) / 2);
             const startY = 34;
 
-            // 1. Header status pill: [ Empty Stack · 0/5 ] or [ Count: 3/5 ]
+            // 1. Header status pill
             const count = stack.length;
             const isFull = count === maxSize;
             const isEmpty = count === 0;
             const statusText = isEmpty ? `Empty Stack (0 / ${maxSize})` : isFull ? `Full Stack (${count} / ${maxSize})` : `Count: ${count} / ${maxSize}`;
-            
+
             ctx.font = '600 11px Arial, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
@@ -658,11 +369,8 @@
             ctx.lineWidth = 1;
             ctx.setLineDash([]);
             ctx.beginPath();
-            if (ctx.roundRect) {
-                ctx.roundRect(tagX, tagY, tagW, 18, 9);
-            } else {
-                ctx.rect(tagX, tagY, tagW, 18);
-            }
+            if (ctx.roundRect) ctx.roundRect(tagX, tagY, tagW, 18, 9);
+            else ctx.rect(tagX, tagY, tagW, 18);
             ctx.fill();
             ctx.stroke();
 
@@ -677,36 +385,27 @@
                 const hasVal = val !== undefined;
                 const isTop = hasVal && slot === stack.length - 1;
 
-                // Slot background
                 ctx.fillStyle = isTop ? colHead : hasVal ? colFilled : colEmpty;
                 ctx.fillRect(cellX, y, CELL_W, CELL_H);
 
-                // Slot border (dashed if empty, solid if filled)
                 ctx.strokeStyle = isTop ? colAccent : hasVal ? colBorder : colBorderEmpty;
                 ctx.lineWidth = isTop ? 2 : 1;
-                if (!hasVal) {
-                    ctx.setLineDash([4, 3]);
-                } else {
-                    ctx.setLineDash([]);
-                }
+                ctx.setLineDash(hasVal ? [] : [4, 3]);
                 ctx.strokeRect(cellX, y, CELL_W, CELL_H);
                 ctx.setLineDash([]);
 
-                // Left side: Array index [slot]
                 ctx.fillStyle = hasVal ? colBorder : colTextEmpty;
                 ctx.font = '500 10.5px monospace';
                 ctx.textAlign = 'right';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(`[${slot}]`, cellX - 8, y + CELL_H / 2);
 
-                // Cell content text
                 ctx.fillStyle = hasVal ? colText : colTextEmpty;
                 ctx.font = hasVal ? 'bold 15px monospace' : '11px Arial, sans-serif';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(hasVal ? val : 'empty', cellX + CELL_W / 2, y + CELL_H / 2);
 
-                // Right side: TOP indicator
                 if (isTop) {
                     ctx.fillStyle = colAccent;
                     ctx.font = 'bold 11px Arial, sans-serif';
@@ -715,7 +414,7 @@
                 }
             }
 
-            // 3. Bottom indicator & empty stack TOP = -1 indicator
+            // 3. Bottom & empty TOP = -1 indicator
             const bottomY = startY + maxSize * CELL_H + 10;
             ctx.fillStyle = colMuted;
             ctx.font = '10.5px Arial, sans-serif';
@@ -723,7 +422,6 @@
             ctx.textBaseline = 'top';
             ctx.fillText('▲ BOTTOM (Index 0)', canvas.width / 2, bottomY);
 
-            // If stack is empty, point to top = -1
             if (isEmpty) {
                 ctx.fillStyle = colAccent;
                 ctx.font = 'bold 11px Arial, sans-serif';
@@ -738,35 +436,23 @@
         function updateCanvasWrapperLayout() {
             const wrapper = document.getElementById('canvasWrapper') || canvas.parentElement;
             if (!wrapper) return;
-            if (canvas.height > wrapper.clientHeight) {
-                wrapper.style.justifyContent = 'flex-start';
-            } else {
-                wrapper.style.justifyContent = 'center';
-            }
+            wrapper.style.justifyContent = canvas.height > wrapper.clientHeight ? 'flex-start' : 'center';
         }
 
         function scrollCanvasToActive(immediate = false) {
             const wrapper = document.getElementById('canvasWrapper') || canvas.parentElement;
             if (!wrapper || canvas.height <= wrapper.clientHeight) return;
 
-            // Target the active slot: stack.length - 1 if items exist, or slot 0 (bottom) if empty
             const activeSlot = stack.length > 0 ? (stack.length - 1) : 0;
             const visualRow = maxSize - 1 - activeSlot;
             const targetY = 34 + visualRow * CELL_H + (CELL_H / 2);
 
-            // Center targetY vertically in wrapper viewport
             const desiredTop = targetY - (wrapper.clientHeight / 2);
             const maxScroll = wrapper.scrollHeight - wrapper.clientHeight;
             const targetScroll = Math.max(0, Math.min(maxScroll, desiredTop));
 
-            if (immediate) {
-                wrapper.scrollTop = targetScroll;
-            } else {
-                wrapper.scrollTo({
-                    top: targetScroll,
-                    behavior: 'smooth'
-                });
-            }
+            if (immediate) wrapper.scrollTop = targetScroll;
+            else wrapper.scrollTo({ top: targetScroll, behavior: 'smooth' });
         }
 
         function resizeCanvas() {
@@ -789,9 +475,7 @@
 
         window.addEventListener('themeChanged', () => { if (typeof draw === 'function') draw(); });
 
-        // ── Code Playground ──────────────────────────────────────
-
-        // Locked Python class body (from ASD curriculum — not editable)
+        // ── Stack (Array) Code Playground Configuration ──────────
         const PYTHON_CLASS_LOCKED = `class StackArray:
     def __init__(self, max_size):
         self.max_size = max_size
@@ -823,7 +507,6 @@
     def is_full(self):
         return self.top == self.max_size - 1`;
 
-        // Locked Java class body (instrumented — prints tokens for Piston parsing)
         const JAVA_CLASS_LOCKED = `public class StackArray {
     private int maxSize;
     private int[] items;
@@ -833,25 +516,68 @@
         this.maxSize = maxSize;
         this.items = new int[maxSize];
         this.top = -1;
-        System.out.println("INIT " + maxSize);
     }
 
     public void push(int x) {
         if (isFull()) {
-            System.out.println("OVERFLOW " + x);
-            return;
+            return; // Stack overflow
         }
         items[++top] = x;
-        System.out.println("PUSH " + x);
     }
 
     public int pop() {
         if (isEmpty()) {
-            System.out.println("UNDERFLOW");
+            return -1; // Stack underflow
+        }
+        return items[top--];
+    }
+
+    public int peek() {
+        return isEmpty() ? -1 : items[top];
+    }
+
+    public boolean isEmpty() { return top == -1; }
+    public boolean isFull()  { return top == maxSize - 1; }
+}`;
+
+        const JAVA_CLASS_INSTRUMENTED = `public class StackArray {
+    private int maxSize;
+    private int[] items;
+    private int top;
+
+    private static int __amLine() {
+        StackTraceElement[] st = Thread.currentThread().getStackTrace();
+        for (StackTraceElement e : st) {
+            if ("main".equals(e.getMethodName())) return e.getLineNumber();
+        }
+        return st.length > 3 ? st[3].getLineNumber() : -1;
+    }
+
+    public StackArray(int maxSize) {
+        this.maxSize = maxSize;
+        this.items = new int[maxSize];
+        this.top = -1;
+        System.out.println("__AM__:" + __amLine() + ":INIT:" + maxSize);
+    }
+
+    public void push(int x) {
+        int ln = __amLine();
+        if (isFull()) {
+            System.out.println("__AM__:" + ln + ":OVERFLOW:" + x);
+            return;
+        }
+        items[++top] = x;
+        System.out.println("__AM__:" + ln + ":PUSH:" + x);
+    }
+
+    public int pop() {
+        int ln = __amLine();
+        if (isEmpty()) {
+            System.out.println("__AM__:" + ln + ":UNDERFLOW:");
             return -1;
         }
         int val = items[top--];
-        System.out.println("POP " + val);
+        System.out.println("__AM__:" + ln + ":POP:" + val);
         return val;
     }
 
@@ -863,324 +589,7 @@
     public boolean isFull()  { return top == maxSize - 1; }
 }`;
 
-        // Default editable main sections
-        function getPythonMain() {
-            return `s = StackArray(5)
-s.push(10)
-s.push(20)
-s.push(30)
-s.pop()`;
-        }
-
-        function getJavaMain() {
-            return `StackArray s = new StackArray(5);
-s.push(10);
-s.push(20);
-s.push(30);
-s.pop();`;
-        }
-
-        let pgEditor = null;
-        let pgCurrentLang = 'python';
-        let pgOpen = false;
-        let _pgSteps = [];
-
-        function initPlaygroundEditor() {
-            if (pgEditor) {
-                setTimeout(() => {
-                    pgEditor.refresh();
-                    if (pgLockedEditor) pgLockedEditor.refresh();
-                }, 50);
-                return;
-            }
-
-            function loadScript(src, cb) {
-                const s = document.createElement('script');
-                s.src = src;
-                s.onload = cb;
-                document.head.appendChild(s);
-            }
-            const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16';
-            loadScript(CDN + '/codemirror.min.js', function () {
-                loadScript(CDN + '/mode/python/python.min.js', function () {
-                    loadScript(CDN + '/mode/clike/clike.min.js', function () {
-                        loadScript(CDN + '/addon/selection/active-line.min.js', function () {
-                            loadScript(CDN + '/addon/edit/matchbrackets.min.js', function () {
-                                _createEditor();
-                            });
-                        });
-                    });
-                });
-            });
-        }
-
-        let pgLockedEditor = null;
-
-        function _createEditor() {
-            // Editable right pane
-            const textarea = document.getElementById('codeEditor');
-            pgEditor = CodeMirror.fromTextArea(textarea, {
-                mode: 'python',
-                theme: 'algomotion',
-                lineNumbers: true,
-                styleActiveLine: true,
-                matchBrackets: true,
-                indentUnit: 4,
-                tabSize: 4,
-                indentWithTabs: false,
-                lineWrapping: false,
-                autofocus: false,
-                extraKeys: { 'Tab': function (cm) { cm.replaceSelection('    '); } }
-            });
-            pgEditor.setValue(getPythonMain());
-            pgEditor.setSize('100%', '320px');
-
-            // Read-only left pane — same theme = identical token colours
-            pgLockedEditor = CodeMirror(document.getElementById('lockedEditorMount'), {
-                value: PYTHON_CLASS_LOCKED,
-                mode: 'python',
-                theme: 'algomotion',
-                lineNumbers: true,
-                readOnly: 'nocursor',
-                indentUnit: 4,
-                tabSize: 4,
-                lineWrapping: false,
-            });
-            pgLockedEditor.setSize('100%', '320px');
-
-            setTimeout(() => {
-                if (pgEditor) pgEditor.refresh();
-                if (pgLockedEditor) pgLockedEditor.refresh();
-            }, 60);
-        }
-
-        // ── CodeMirror line highlight ─────────────────────────────
-        let _pgHighlightHandle = null;    // handle in pgEditor (editable main)
-        let _pgHighlightLocked = null;    // handle in pgLockedEditor (class definition)
-
-        function pgHighlightLine(pgLine) {
-            // pgLine: { editor: 'main'|'locked', line: 0-indexed int } | null
-            // Clear previous highlights
-            if (_pgHighlightHandle !== null && pgEditor) {
-                try { pgEditor.removeLineClass(_pgHighlightHandle, 'background', 'cm-activestep'); } catch(_) {}
-                _pgHighlightHandle = null;
-            }
-            if (_pgHighlightLocked !== null && pgLockedEditor) {
-                try { pgLockedEditor.removeLineClass(_pgHighlightLocked, 'background', 'cm-activestep'); } catch(_) {}
-                _pgHighlightLocked = null;
-            }
-            if (pgLine === null || pgLine === undefined) return;
-
-            const targetLine = typeof pgLine === 'object' ? pgLine.line : pgLine;
-            const targetEditor = (typeof pgLine === 'object' && pgLine.editor === 'locked')
-                ? pgLockedEditor : pgEditor;
-
-            if (!targetEditor) return;
-            const lineCount = targetEditor.lineCount();
-            if (targetLine < 0 || targetLine >= lineCount) return;
-
-            const handle = targetEditor.addLineClass(targetLine, 'background', 'cm-activestep');
-            if (targetEditor === pgLockedEditor) {
-                _pgHighlightLocked = handle;
-                // scroll the locked pane to show the line
-                pgLockedEditor.scrollIntoView({ line: targetLine, ch: 0 }, 60);
-            } else {
-                _pgHighlightHandle = handle;
-                pgEditor.scrollIntoView({ line: targetLine, ch: 0 }, 60);
-            }
-        }
-
-        function switchLang(lang) {
-            pgCurrentLang = lang;
-            document.getElementById('tabPython').classList.toggle('active', lang === 'python');
-            document.getElementById('tabJava').classList.toggle('active', lang === 'java');
-
-            // Update pane label
-            document.getElementById('mainPaneLabel').textContent =
-                lang === 'python' ? 'main() — editable' : 'main() — editable (Java)';
-
-            const guideEl = document.getElementById('pgHeaderGuide');
-            if (guideEl) {
-                if (lang === 'python') {
-                    guideEl.innerHTML = '<span class="guide-tag">Guide</span> <span>Write operations in <code>main()</code> &bull; e.g. <code>s.push(10)</code>, <code>s.pop()</code></span>';
-                } else {
-                    guideEl.innerHTML = '<span class="guide-tag">Guide</span> <span>Write operations in <code>main()</code> &bull; e.g. <code>s.push(10);</code>, <code>s.pop();</code></span>';
-                }
-            }
-
-            if (pgEditor) {
-                pgEditor.setOption('mode', lang === 'python' ? 'python' : 'text/x-java');
-                pgEditor.setValue(lang === 'python' ? getPythonMain() : getJavaMain());
-            }
-            if (pgLockedEditor) {
-                pgLockedEditor.setOption('mode', lang === 'python' ? 'python' : 'text/x-java');
-                pgLockedEditor.setValue(lang === 'python' ? PYTHON_CLASS_LOCKED : JAVA_CLASS_LOCKED);
-            }
-            setTimeout(() => {
-                if (pgEditor) pgEditor.refresh();
-                if (pgLockedEditor) pgLockedEditor.refresh();
-            }, 30);
-            _hidePgError();
-        }
-
-        function resetCode() {
-            if (!pgEditor) return;
-            pgEditor.setValue(pgCurrentLang === 'python' ? getPythonMain() : getJavaMain());
-            _hidePgError();
-        }
-
-        // ── File Upload & Main Extraction ─────────────────────────
-        function handleFileUpload(event) {
-            const file = event.target.files && event.target.files[0];
-            if (!file) return;
-
-            const filename = file.name || 'code';
-            const reader = new FileReader();
-
-            reader.onload = function(e) {
-                const rawContent = e.target.result;
-                processUploadedCode(filename, rawContent);
-                event.target.value = '';
-            };
-
-            reader.readAsText(file);
-        }
-
-        function processUploadedCode(filename, content) {
-            const isJava = filename.endsWith('.java') || /\bpublic\s+class\b/.test(content) || /\bpublic\s+static\s+void\s+main\b/.test(content);
-            const targetLang = isJava ? 'java' : 'python';
-
-            switchLang(targetLang);
-
-            let extracted = '';
-            if (isJava) {
-                extracted = extractJavaMain(content);
-            } else {
-                extracted = extractPyMain(content);
-            }
-
-            if (pgEditor) {
-                pgEditor.setValue(extracted);
-                setTimeout(() => pgEditor.refresh(), 40);
-            }
-
-            // Visual confirmation banner in guide pill
-            const guideEl = document.getElementById('pgHeaderGuide');
-            if (guideEl) {
-                const originalHtml = guideEl.innerHTML;
-                guideEl.innerHTML = `<span class="guide-tag" style="background:rgba(46,160,67,0.2); color:#56d364;">Imported</span> <span>Loaded from <code>${filename}</code></span>`;
-                setTimeout(() => {
-                    if (guideEl && guideEl.innerHTML.includes('Imported')) {
-                        guideEl.innerHTML = originalHtml;
-                    }
-                }, 3500);
-            }
-        }
-
-        function extractJavaMain(code) {
-            // Find public static void main(...) {
-            const mainMatch = code.match(/public\s+static\s+void\s+main\s*\([^)]*\)\s*\{/);
-            if (!mainMatch) {
-                return code.replace(/^\s*(?:package|import)\s+[^;]+;\s*/gm, '').trim();
-            }
-
-            const startIdx = mainMatch.index + mainMatch[0].length;
-            let depth = 1;
-            let endIdx = startIdx;
-            for (let i = startIdx; i < code.length; i++) {
-                if (code[i] === '{') depth++;
-                else if (code[i] === '}') {
-                    depth--;
-                    if (depth === 0) { endIdx = i; break; }
-                }
-            }
-
-            const body = code.substring(startIdx, endIdx);
-            return _dedentText(body);
-        }
-
-        function extractPyMain(code) {
-            // Check for if __name__ == '__main__': block
-            if (code.includes('__main__')) {
-                const m = code.match(/if\s+__name__\s*==\s*['"]__main__['"]\s*:\s*\r?\n([\s\S]+)/);
-                if (m && m[1]) {
-                    return _dedentText(m[1]);
-                }
-            }
-
-            // If file contains a class definition, extract top-level lines outside the class
-            const lines = code.split('\n');
-            let insideClass = false;
-            const bodyLines = [];
-            for (const l of lines) {
-                if (/^class\s+/.test(l)) { insideClass = true; continue; }
-                if (insideClass) {
-                    if (/^\s+/.test(l) || l.trim() === '') continue;
-                    insideClass = false;
-                }
-                if (!insideClass && !/^(?:import|from)\s+/.test(l)) {
-                    bodyLines.push(l);
-                }
-            }
-            const res = bodyLines.join('\n').trim();
-            return res || code.trim();
-        }
-
-        function _dedentText(text) {
-            const lines = text.split('\n');
-            let minIndent = Infinity;
-            for (const l of lines) {
-                if (!l.trim()) continue;
-                const indent = l.match(/^\s*/)[0].length;
-                if (indent < minIndent) minIndent = indent;
-            }
-            if (minIndent === Infinity) minIndent = 0;
-            return lines.map(l => l.substring(minIndent)).join('\n').trim();
-        }
-
-        function _hidePgError() {
-            document.getElementById('errorPanel').style.display = 'none';
-            const retryBtn = document.getElementById('pgRetryBtn');
-            if (retryBtn) retryBtn.style.display = 'none';
-        }
-
-        function _showPgError(title, msg, onRetry = null) {
-            document.getElementById('errorTitle').textContent = title || 'Error';
-            document.getElementById('errorBody').textContent = msg || 'Unknown error';
-            let retryBtn = document.getElementById('pgRetryBtn');
-            if (onRetry) {
-                if (!retryBtn) {
-                    retryBtn = document.createElement('button');
-                    retryBtn.id = 'pgRetryBtn';
-                    retryBtn.className = 'pg-btn-secondary';
-                    retryBtn.style.cssText = 'margin: 8px 14px 12px; font-size: 11.5px; padding: 4px 14px; border-color: rgba(248,113,113,0.4); color: #fca5a5;';
-                    document.getElementById('errorPanel').appendChild(retryBtn);
-                }
-                retryBtn.textContent = 'Retry Execution';
-                retryBtn.onclick = () => {
-                    _hidePgError();
-                    onRetry();
-                };
-                retryBtn.style.display = 'inline-block';
-            } else if (retryBtn) {
-                retryBtn.style.display = 'none';
-            }
-            document.getElementById('errorPanel').style.display = 'block';
-        }
-
-        function runCode() {
-            if (pgCurrentLang === 'java') { _runJava(); return; }
-            _runPython();
-        }
-
-        // ── Python runner (Skulpt) ────────────────────────────────
-        function _runPython() {
-            if (!pgEditor) { _showPgError('Editor Error', 'Editor not ready. Try reopening the playground.'); return; }
-
-            const userMain = pgEditor.getValue();
-            const classCode = PYTHON_CLASS_LOCKED;
-
-            const bridge = `
+        const PYTHON_BRIDGE = `
 # AlgoMotion Bridge
 try:
     _am_orig_init = StackArray.__init__
@@ -1194,292 +603,153 @@ try:
     def _am_push(self, x):
         if self.is_full():
             state = [self.items[i] for i in range(self.top + 1)]
-            _am_record(state, 'Stack Overflow! push(' + str(x) + ') rejected')
+            _am_record(state, 'Stack Overflow! push(' + str(x) + ') rejected', 'overflow')
             return
         _am_orig_push(self, x)
-        _am_record([self.items[i] for i in range(self.top + 1)], 'push(' + str(x) + ')')
+        _am_record([self.items[i] for i in range(self.top + 1)], 'push(' + str(x) + ')', 'push')
 
     def _am_pop(self):
+        if self.is_empty():
+            _am_record([], 'Stack Underflow! pop() on empty stack', 'underflow')
+            return None
         val = _am_orig_pop(self)
-        _am_record([self.items[i] for i in range(self.top + 1)], 'pop() returned ' + str(val))
+        _am_record([self.items[i] for i in range(self.top + 1)], 'pop() returned ' + str(val), 'pop')
         return val
 
     StackArray.__init__ = _am_init
     StackArray.push = _am_push
     StackArray.pop  = _am_pop
-except NameError as e:
+except NameError:
     pass
 `;
-            // Line offset for user-relative error reporting
-            const classLines = classCode.split('\n').length;
-            const bridgeLines = bridge.split('\n').length;
-            const fullCode = classCode + '\n' + bridge + '\n' + userMain;
 
-            _pgSteps = [];
-
-            // Pre-scan userMain to map each push/pop call to its 0-indexed line number
-            // so we can highlight that line in pgEditor as steps play back
-            const _pgCallLines = (function() {
-                const lines = userMain.split('\n');
-                const result = [];
-                for (let i = 0; i < lines.length; i++) {
-                    const l = lines[i];
-                    if (/\.(push|pop|is_empty|isEmpty|is_full|isFull|peek)\s*\(/.test(l)) {
-                        result.push(i);
-                    }
-                }
-                return result;
-            })();
-
-            const runBtn = document.getElementById('runBtn');
-            runBtn.disabled = true;
-            runBtn.textContent = 'Running...';
-
-            Sk.configure({
-                output: function () { },
-                read: function (fname) {
-                    if (Sk.builtinFiles && Sk.builtinFiles['files'][fname])
-                        return Sk.builtinFiles['files'][fname];
-                    throw 'File not found: ' + fname;
+        new AlgoPlayground({
+            className: 'StackArray',
+            animEngine: animEngine,
+            pythonClassLocked: PYTHON_CLASS_LOCKED,
+            javaClassLocked: JAVA_CLASS_LOCKED,
+            javaClassInstrumented: JAVA_CLASS_INSTRUMENTED,
+            pythonBridge: PYTHON_BRIDGE,
+            pythonMethods: ['push', 'pop', 'peek', 'is_empty', 'is_full'],
+            noStepsMessage: 'No push() or pop() calls were detected.\nMake sure you create a StackArray and call push() / pop() on it.',
+            guideHtml: {
+                python: 'Write operations in <code>main()</code> &bull; e.g. <code>s.push(10)</code>, <code>s.pop()</code>',
+                java: 'Write operations in <code>main()</code> &bull; e.g. <code>s.push(10);</code>, <code>s.pop();</code>'
+            },
+            getPythonMain: () => `s = StackArray(5)\ns.push(10)\ns.push(20)\ns.push(30)\ns.pop()`,
+            getJavaMain: () => `StackArray s = new StackArray(5);\ns.push(10);\ns.push(20);\ns.push(30);\ns.pop();`,
+            classLineMap: {
+                python: {
+                    init:      [1, 2, 3, 4],
+                    push:      [6, 9, 10],
+                    overflow:  [6, 7, 8],
+                    pop:       [12, 15, 16, 17, 18],
+                    underflow: [12, 13, 14]
                 },
-                __future__: Sk.python3
-            });
-
-            Sk.builtins['_am_set_size'] = new Sk.builtin.func(function (skSize) {
-                const size = skSize && skSize.v !== undefined ? parseInt(skSize.v) : maxSize;
-                if (size > 0) { 
-                    maxSize = Math.min(100, Math.max(1, size)); 
-                    resizeCanvas(); 
+                java: {
+                    init:      [5, 6, 7, 8],
+                    push:      [11, 15],
+                    overflow:  [11, 12, 13],
+                    pop:       [18, 22],
+                    underflow: [18, 19, 20]
                 }
-                return Sk.builtin.none.none$;
-            });
-
-            Sk.builtins['_am_record'] = new Sk.builtin.func(function (skList, skMsg) {
-                const arr = [];
-                if (skList && skList.v) {
-                    for (let i = 0; i < skList.v.length; i++) {
-                        const item = skList.v[i];
-                        arr.push(item && item.v !== undefined ? item.v : null);
+            },
+            setupPythonBuiltins(ctx) {
+                Sk.builtins['_am_set_size'] = new Sk.builtin.func((skSize) => {
+                    const size = skSize && skSize.v !== undefined ? parseInt(skSize.v, 10) : maxSize;
+                    if (size > 0) {
+                        maxSize = Math.min(100, Math.max(1, size));
+                        resizeCanvas();
                     }
-                }
-                const msg = skMsg && skMsg.v !== undefined ? String(skMsg.v) : String(skMsg);
-                // Assign line: index into the userMain call sequence
-                const pgLine = _pgCallLines[_pgSteps.length] !== undefined
-                    ? _pgCallLines[_pgSteps.length] : null;
-                _pgSteps.push({ stackState: arr, code: '# ' + msg + '\n\n' + userMain, line: '', msg: msg, pgLine: pgLine });
-                return Sk.builtin.none.none$;
-            });
+                    if (ctx.initLine === null) ctx.initLine = ctx.currentLine;
+                    return Sk.builtin.none.none$;
+                });
 
-            Sk.misceval.asyncToPromise(function () {
-                return Sk.importMainWithBody('<stdin>', false, fullCode, true);
-            }).then(function () {
-                runBtn.disabled = false;
-                runBtn.textContent = 'Run';
-                if (_pgSteps.length === 0) {
-                    _showPgError('No Steps Recorded', 'No push() or pop() calls were detected.\nMake sure you create a StackArray and call push() / pop() on it.');
-                    return;
-                }
-                stack = [...(_pgSteps[_pgSteps.length - 1].stackState || [])];
-                _hidePgError();
-                animEngine.loadSteps([{ stackState: [], code: '# Playground started', line: '', msg: 'Starting...' }, ..._pgSteps]);
-            }).catch(function (err) {
-                runBtn.disabled = false;
-                runBtn.textContent = 'Run';
-                // Build a user-friendly error with line number relative to user's code
-                let title = 'Python Error';
-                let detail = '';
-                if (err && err.tp$name) {
-                    title = err.tp$name;
-                    detail = (err.args && err.args.v && err.args.v[0] && err.args.v[0].v)
-                        ? String(err.args.v[0].v) : '';
-                    if (err.traceback && err.traceback[0]) {
-                        const rawLine = err.traceback[0].lineno;
-                        const userLine = rawLine - classLines - bridgeLines;
-                        if (userLine > 0) {
-                            detail = 'Line ' + userLine + ' in your main(): ' + detail;
-                        } else {
-                            detail = '(internal) ' + detail;
+                Sk.builtins['_am_record'] = new Sk.builtin.func((skList, skMsg, skOp) => {
+                    const arr = [];
+                    if (skList && skList.v) {
+                        for (let i = 0; i < skList.v.length; i++) {
+                            const item = skList.v[i];
+                            arr.push(item && item.v !== undefined ? item.v : null);
                         }
                     }
-                } else {
-                    detail = String(err);
-                }
-                _showPgError(title, detail);
-            });
-        }
-
-        // ── Java runner (Dual mode: Local server with seamless Cloud API fallback) ─
-        async function _runJava() {
-            if (!pgEditor) { _showPgError('Editor Error', 'Editor not ready.'); return; }
-
-            const userMain = pgEditor.getValue();
-            const fullJava = JAVA_CLASS_LOCKED.replace(/\s*}\s*$/, '') + `
-
-    public static void main(String[] args) {
-${userMain}
-    }
-}`;
-
-            const runBtn = document.getElementById('runBtn');
-            const runningLabel = document.getElementById('runningLabel');
-            runBtn.disabled = true;
-            runBtn.textContent = 'Running...';
-            runningLabel.classList.add('active');
-            runningLabel.innerHTML = '<span>&#9654;</span> Compiling via Cloud Java Engine...';
-            _hidePgError();
-
-            let stdout = '';
-            let stderr = '';
-
-            const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname);
-
-            // On local dev: try local server first, fall back to Piston
-            // On deployed (Vercel etc.): skip straight to Piston
-            if (isLocal) {
-                runningLabel.innerHTML = '<span>&#9654;</span> Checking local Java runner...';
-                let usedLocal = false;
-                try {
-                    const ctrl = new AbortController();
-                    const timeoutId = setTimeout(() => ctrl.abort(), 2500);
-                    const localResp = await fetch('http://localhost:3001/run/java', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ code: fullJava }),
-                        signal: ctrl.signal
+                    const msg = skMsg && skMsg.v !== undefined ? String(skMsg.v) : String(skMsg);
+                    const op = skOp && skOp.v !== undefined ? String(skOp.v) : 'push';
+                    ctx.pushStep({
+                        stackState: arr,
+                        code: '# ' + msg + '\n\n' + ctx.userMain,
+                        line: '',
+                        msg: msg,
+                        pgLine: { main: ctx.currentLine, locked: ctx.classLines[op] || null }
                     });
-                    clearTimeout(timeoutId);
-
-                    if (localResp.ok) {
-                        const data = await localResp.json();
-                        if (!data.stderr || (!data.stderr.includes('javac') && !data.stderr.includes('JDK_NOT_INSTALLED'))) {
-                            stdout = data.stdout || '';
-                            stderr = data.stderr || '';
-                            usedLocal = true;
-                        }
-                    }
-                } catch (_) {
-                    // Local server offline or timed out — fall through to Piston
-                }
-
-                if (usedLocal) {
-                    runBtn.disabled = false;
-                    runBtn.textContent = 'Run';
-                    runningLabel.classList.remove('active');
-                    _parseJavaOutput(stdout, stderr, 'Java (Local)', userMain);
-                    return;
-                }
-
-                runningLabel.innerHTML = '<span>&#9654;</span> Compiling via Cloud Java Engine...';
-            }
-
-            // Cloud fallback (always used on Vercel; used on local only if server unavailable)
-            // Using Wandbox API — free, no API key required (https://wandbox.org)
-            const wandboxCtrl = new AbortController();
-            const wandboxTimeout = setTimeout(() => wandboxCtrl.abort(), 7000);
-            try {
-                // Wandbox runs `java Main` by default, so rename StackArray → Main for submission only
-                const wandboxCode = fullJava.replace(/\bStackArray\b/g, 'prog');
-                const cloudResp = await fetch('https://wandbox.org/api/compile.json', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        compiler: 'openjdk-jdk-22+36',
-                        code: wandboxCode,
-                        options: ''
-                    }),
-                    signal: wandboxCtrl.signal
+                    return Sk.builtin.none.none$;
                 });
-                clearTimeout(wandboxTimeout);
-
-                if (!cloudResp.ok) throw new Error('Cloud API returned status ' + cloudResp.status);
-                const cloudData = await cloudResp.json();
-                // Wandbox response fields: program_output (stdout), program_error (stderr), compiler_error (compile errors)
-                stdout = cloudData.program_output || '';
-                stderr = cloudData.compiler_error || cloudData.program_error || '';
-            } catch (cloudErr) {
-                clearTimeout(wandboxTimeout);
-                runBtn.disabled = false;
-                runBtn.textContent = 'Run';
-                runningLabel.classList.remove('active');
-                const isTimeout = cloudErr.name === 'AbortError';
-                const msg = isTimeout
-                    ? 'Cloud Java compiler request timed out (7s).\nWandbox took too long to respond. Please check your connection and click Retry.'
-                    : 'Could not reach the Cloud Java compiler (Wandbox API).\n\nPossible causes:\n  - No internet connection\n  - Wandbox cloud service temporarily unavailable\n\nPlease check your connection and click Retry.';
-                _showPgError('Java Runner Error', msg, () => _runJava());
-                return;
-            }
-
-            runBtn.disabled = false;
-            runBtn.textContent = 'Run';
-            runningLabel.classList.remove('active');
-            _parseJavaOutput(stdout, stderr, 'Java (Cloud)', userMain);
-        }
-
-        // Shared parser: turns Java stdout tokens into animation steps
-        function _parseJavaOutput(stdout, stderr, sourceLabel, userMain) {
-            if (stderr && stderr.trim()) {
-                const mainStartLine = JAVA_CLASS_LOCKED.split('\n').length + 3;
-                const cleanErr = stderr.replace(/(?:StackArray|Main)\.java:(\d+)/g, (match, lineStr) => {
-                    const userLine = parseInt(lineStr) - mainStartLine;
-                    return userLine > 0 ? 'Line ' + userLine + ' in your main()' : match;
-                });
-                _showPgError('Java Compile / Runtime Error', cleanErr.trim());
-                return;
-            }
-
-            _pgSteps = [];
-
-            // Pre-scan userMain to map each push/pop call to its 0-indexed line number
-            // so we can highlight that line in pgEditor as steps play back
-            const _pgCallLines = (function() {
-                const lines = userMain.split('\n');
-                const result = [];
-                for (let i = 0; i < lines.length; i++) {
-                    const l = lines[i];
-                    if (/\.(push|pop|is_empty|isEmpty|is_full|isFull|peek)\s*\(/.test(l)) {
-                        result.push(i);
-                    }
+            },
+            createJavaRunState: () => ({ simStack: [] }),
+            onJavaToken(op, payload, callerLine, ctx) {
+                const st = ctx.state;
+                if (op === 'INIT') {
+                    const sz = parseInt(payload, 10) || maxSize;
+                    maxSize = Math.min(100, Math.max(1, sz));
+                    resizeCanvas();
+                    if (ctx.initLine === null) ctx.initLine = callerLine;
+                } else if (op === 'PUSH') {
+                    const val = parseFloat(payload);
+                    st.simStack = [...st.simStack, val];
+                    ctx.pushStep({
+                        stackState: [...st.simStack],
+                        code: '// push(' + val + ')',
+                        line: '',
+                        msg: 'push(' + val + ')',
+                        pgLine: { main: callerLine, locked: ctx.classLines.push }
+                    });
+                } else if (op === 'POP') {
+                    st.simStack = st.simStack.slice(0, -1);
+                    ctx.pushStep({
+                        stackState: [...st.simStack],
+                        code: '// pop() returned ' + payload,
+                        line: '',
+                        msg: 'pop() returned ' + payload,
+                        pgLine: { main: callerLine, locked: ctx.classLines.pop }
+                    });
+                } else if (op === 'OVERFLOW') {
+                    ctx.pushStep({
+                        stackState: [...st.simStack],
+                        code: '// Stack Overflow! push(' + payload + ') rejected',
+                        line: '',
+                        msg: 'Stack Overflow — stack is full',
+                        pgLine: { main: callerLine, locked: ctx.classLines.overflow }
+                    });
+                } else if (op === 'UNDERFLOW') {
+                    ctx.pushStep({
+                        stackState: [...st.simStack],
+                        code: '// Stack Underflow! pop() on empty stack',
+                        line: '',
+                        msg: 'Stack Underflow — stack is empty',
+                        pgLine: { main: callerLine, locked: ctx.classLines.underflow }
+                    });
                 }
-                return result;
-            })();
-            let simStack = [];
-            for (const rawLine of stdout.trim().split('\n')) {
-                const line = rawLine.trim();
-                if (!line) continue;
-                if (line.startsWith('INIT ')) {
-                    const sz = parseInt(line.split(' ')[1]) || maxSize;
-                    maxSize = Math.min(100, Math.max(1, sz)); resizeCanvas();
-                } else if (line.startsWith('PUSH ')) {
-                    const val = parseFloat(line.split(' ')[1]);
-                    simStack = [...simStack, val];
-                    const pgLine = _pgCallLines[_pgSteps.length] !== undefined ? _pgCallLines[_pgSteps.length] : null;
-                    _pgSteps.push({ stackState: [...simStack], code: '// push(' + val + ')', line: '', msg: 'push(' + val + ')', pgLine });
-                } else if (line.startsWith('POP ')) {
-                    const val = line.split(' ')[1];
-                    simStack = simStack.slice(0, -1);
-                    const pgLine = _pgCallLines[_pgSteps.length] !== undefined ? _pgCallLines[_pgSteps.length] : null;
-                    _pgSteps.push({ stackState: [...simStack], code: '// pop() returned ' + val, line: '', msg: 'pop() returned ' + val, pgLine });
-                } else if (line.startsWith('OVERFLOW ')) {
-                    const val = line.split(' ')[1];
-                    const pgLine = _pgCallLines[_pgSteps.length] !== undefined ? _pgCallLines[_pgSteps.length] : null;
-                    _pgSteps.push({ stackState: [...simStack], code: '// Stack Overflow! push(' + val + ') rejected', line: '', msg: 'Stack Overflow — stack is full', pgLine });
-                } else if (line === 'UNDERFLOW') {
-                    const pgLine = _pgCallLines[_pgSteps.length] !== undefined ? _pgCallLines[_pgSteps.length] : null;
-                    _pgSteps.push({ stackState: [...simStack], code: '// Stack Underflow! pop() on empty stack', line: '', msg: 'Stack Underflow — stack is empty', pgLine });
+            },
+            onRunComplete(lang, ctx) {
+                if (ctx.steps.length > 0) {
+                    stack = [...(ctx.steps[ctx.steps.length - 1].stackState || [])];
+                } else {
+                    stack = [];
                 }
+            },
+            buildInitStep(lang, sourceLabel, ctx) {
+                return {
+                    stackState: [],
+                    code: lang === 'python' ? '# Playground started' : `// [${sourceLabel}] Initialized`,
+                    line: '',
+                    msg: `${sourceLabel}: initialized StackArray(${maxSize})`,
+                    pgLine: ctx.initLine !== null
+                        ? { main: ctx.initLine, locked: ctx.classLines.init || null }
+                        : null,
+                    consoleOut: ctx.steps.length === 0 ? ctx.consoleBuf : ''
+                };
             }
-
-            if (_pgSteps.length === 0) {
-                _showPgError('No Steps Recorded', 'No push() or pop() calls detected in your main().\nCheck that you are calling methods on a StackArray instance.');
-                return;
-            }
-
-            stack = [...simStack];
-            animEngine.loadSteps([
-                { stackState: [], code: `// [${sourceLabel}] Execution completed`, line: '', msg: `${sourceLabel}: execution finished` },
-                ..._pgSteps
-            ]);
-        }
+        });
     </script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>

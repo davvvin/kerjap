@@ -8,11 +8,13 @@
     <title>Max Heap – DS Visualizer</title>
     <link rel="stylesheet" href="style.css" />
     <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/line-highlight/prism-line-highlight.min.css"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+    <script src="https://skulpt.org/js/skulpt.min.js" type="text/javascript"></script>
+    <script src="https://skulpt.org/js/skulpt-stdlib.js" type="text/javascript"></script>
     <style>
-        .viz-row {
-            flex-direction: column;
-            align-items: center;
-        }
+        .viz-row { flex-direction: column; align-items: center; }
     </style>
 </head>
 
@@ -22,13 +24,52 @@
     <nav-bar></nav-bar>
     <h2>Max Heap (Priority Queue)</h2>
 
-    <div class="tech-panel" style="margin-top: 20px;">
-        <strong>Deskripsi Teknis:</strong> Max Heap adalah Complete Binary Tree di mana nilai setiap parent selalu lebih besar atau sama dengan anak-anaknya. Root selalu mengandung nilai maksimum dari keseluruhan tree.
+    <!-- Collapsible Theory & Analogy Pills -->
+    <div class="info-toggle-row">
+        <button class="info-pill-btn" id="btnToggleTech" onclick="toggleInfoPanel('tech')">
+            <span class="info-badge tech">TECH</span> Deskripsi Teknis <span class="arrow" id="arrowTech">&#9662;</span>
+        </button>
+        <button class="info-pill-btn" id="btnToggleTip" onclick="toggleInfoPanel('tip')">
+            <span class="info-badge tip">TIP</span> Analogi Dunia Nyata <span class="arrow" id="arrowTip">&#9662;</span>
+        </button>
     </div>
-    
 
-    <div id="mainScreen">
-        <div class="controls">
+    <div class="info-expand-container">
+        <div id="techPanel" class="tech-panel collapsible-info" style="display:none;">
+            <strong>Deskripsi Teknis:</strong> Max Heap adalah Complete Binary Tree di mana nilai setiap parent selalu
+            lebih besar atau sama dengan anak-anaknya. Root selalu mengandung nilai maksimum dari keseluruhan tree.
+        </div>
+        <div id="tipPanel" class="analogy-panel collapsible-info" style="display:none;">
+            <strong>Analogi Dunia Nyata:</strong> Max Heap beroperasi seperti sistem rumah sakit untuk pasien gawat
+            darurat (Priority Queue). Pasien dengan tingkat keparahan paling tinggi (nilai terbesar) selalu berada di
+            puncak antrean (Root) untuk ditangani lebih dulu.
+        </div>
+    </div>
+
+    <!-- Compact Mode Switcher -->
+    <div id="modeSwitchBar" class="mode-switch-bar" style="display:none;">
+        <button class="mode-switch-btn" id="btnModeUi" onclick="selectMode('ui')">UI Input</button>
+        <button class="mode-switch-btn" id="btnModeCode" onclick="selectMode('code')">Code Input</button>
+    </div>
+
+    <!-- STEP 1: Mode selection -->
+    <div id="modeScreen" class="mode-screen">
+        <h3>Choose input mode</h3>
+        <div class="mode-cards">
+            <div class="mode-card" onclick="selectMode('ui')">
+                <div class="mode-card-title">UI Input</div>
+                <div class="mode-card-desc">Use buttons to insert and extract max values from the binary heap.</div>
+            </div>
+            <div class="mode-card" onclick="selectMode('code')">
+                <div class="mode-card-title">Code Input</div>
+                <div class="mode-card-desc">Write Python or Java code. AlgoMotion runs it and animates the heap.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main visualization area -->
+    <div id="mainScreen" style="display:none">
+        <div class="controls" id="uiControls">
             <span class="ctrl-group">
                 <label>Insert</label>
                 <input id="insVal" type="number" placeholder="value" />
@@ -44,97 +85,185 @@
         </div>
 
         <div class="viz-row">
-            <div class="canvas-wrapper" style="overflow: auto; max-width: 100%; max-height: 500px; border: 1px solid var(--border-color, #334155); border-radius: 8px;">
-            <canvas id="c" width="800" height="400"></canvas>
-        </div>
-            <div class="code-panel" style="width:100%; max-width:800px;">
+            <div class="canvas-wrapper canvas-tree" id="canvasWrapper">
+                <canvas id="c" width="800" height="320" style="border: none; background: transparent; box-shadow: none;"></canvas>
+            </div>
+
+            <!-- UI Mode Code Panel -->
+            <div class="code-panel" id="uiCodePanel" style="display:none; width:100%; max-width:880px;">
                 <div class="code-label">// Python - Max Heap</div>
-                <pre><code id="codeDisplay" class="language-python">No operations yet.</code></pre>
+                <pre id="codePre"><code id="codeDisplay" class="language-python">No operations yet.</code></pre>
                 <div class="complexity-container" id="complexityBadges" style="display:none;">
-                    <div class="badge badge-time" id="badgeTime">Waktu: O(1)</div>
+                    <div class="badge badge-time" id="badgeTime">Waktu: O(log N)</div>
                     <div class="badge badge-space" id="badgeSpace">Ruang: O(1)</div>
+                </div>
+                <div id="uiCodeFooter"
+                    style="padding: 8px 12px; border-top: 1px solid var(--panel-border); background: var(--panel-bg-soft); display: flex; justify-content: center;">
+                </div>
+            </div>
+
+            <!-- Code Playground Panel -->
+            <div class="playground-panel" id="playground" style="display:none; width:100%;">
+                <div class="pg-header">
+                    <div class="lang-tabs">
+                        <button class="lang-tab active" id="tabPython" onclick="switchLang('python')">Python</button>
+                        <button class="lang-tab" id="tabJava" onclick="switchLang('java')">Java</button>
+                    </div>
+
+                    <div class="pg-header-guide" id="pgHeaderGuide">
+                        <span class="guide-tag">Guide</span>
+                        <span class="guide-text">Write operations in <code>main()</code> &bull; e.g. <code>h.insert(40)</code>, <code>h.extract_max()</code></span>
+                    </div>
+
+                    <div class="pg-actions">
+                        <input type="file" id="pgFileInput" accept=".py,.java,.txt" style="display:none" onchange="handleFileUpload(event)">
+                        <button class="pg-btn-secondary" onclick="document.getElementById('pgFileInput').click()" title="Import code from .py or .java file">Upload</button>
+                        <button class="pg-btn-secondary" onclick="resetCode()">Reset</button>
+                        <button class="pg-btn-run" id="runBtn" onclick="runCode()">Run</button>
+                    </div>
+                </div>
+
+                <div class="pg-split">
+                    <div class="pg-pane">
+                        <div class="pg-pane-label locked">
+                            Class Definition
+                            <span class="lock-badge">read-only</span>
+                        </div>
+                        <div class="pg-locked-body" id="lockedPane">
+                            <div id="lockedEditorMount"></div>
+                        </div>
+                    </div>
+                    <div class="pg-pane">
+                        <div class="pg-pane-label editable" id="mainPaneLabel">main() — editable</div>
+                        <div class="pg-editable-body">
+                            <textarea id="codeEditor"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pg-running-label" id="runningLabel">
+                    <span>&#9654;</span> Sending to Java runtime...
+                </div>
+
+                <div class="pg-error-panel" id="errorPanel" style="display:none">
+                    <div class="pg-error-title" id="errorTitle">Error</div>
+                    <pre class="pg-error-body" id="errorBody"></pre>
+                </div>
+
+                <div class="pg-console-panel" id="consolePanel" style="display:none">
+                    <div class="pg-console-header">Console Output</div>
+                    <pre class="pg-console-body" id="consoleBody"></pre>
+                </div>
+
+                <div class="pg-anim-footer" id="pgAnimFooter">
+                    <engine-controls id="animControls"></engine-controls>
                 </div>
             </div>
         </div>
         <div id="msg" class="msg"></div>
-    
-        <div class="analogy-panel" style="margin-top: 20px;">
-        <strong>Analogi Dunia Nyata:</strong> Max Heap beroperasi seperti sistem rumah sakit untuk pasien gawat darurat (Priority Queue). Pasien dengan tingkat keparahan paling tinggi (nilai terbesar) akan selalu berada di antrean paling depan (Root/Puncak Pohon) untuk ditangani terlebih dahulu.
-    </div>
     </div>
 
     <!-- POPUP -->
     <div class="popup-overlay" id="popupOverlay">
         <div class="popup-box">
-            <div class="popup-icon">[Warning]️</div>
+            <div class="popup-icon">[Warning]</div>
             <p id="popupMsg"></p>
             <button onclick="closePopup()">OK</button>
         </div>
     </div>
-
 
     <script>
         function showPopup(message) {
             document.getElementById('popupMsg').textContent = message;
             document.getElementById('popupOverlay').classList.add('show');
         }
-
         function closePopup() {
             document.getElementById('popupOverlay').classList.remove('show');
         }
-
         document.addEventListener('click', function (e) {
             if (e.target.id === 'popupOverlay') closePopup();
         });
+    </script>
+    <script src="engine.js"></script>
+    <script src="playground.js"></script>
 
+    <script>
         const RADIUS = 20;
         const canvas = document.getElementById('c');
         const ctx = canvas.getContext('2d');
 
         let heap = [];
         let heapNodes = [];
+        let pgMode = 'ui';
 
+        const animEngine = new AnimEngine((step) => {
+            heap = step.heapState ? [...step.heapState] : [];
+            draw();
+        });
+
+        // ── Mode selection & switching ───────────────────────────
+        function selectMode(mode) {
+            pgMode = mode;
+            document.getElementById('modeScreen').style.display = 'none';
+            document.getElementById('mainScreen').style.display = 'block';
+
+            const switchBar = document.getElementById('modeSwitchBar');
+            if (switchBar) switchBar.style.display = 'inline-flex';
+            document.getElementById('btnModeUi').classList.toggle('active', mode === 'ui');
+            document.getElementById('btnModeCode').classList.toggle('active', mode === 'code');
+
+            animEngine.stopAuto();
+            if (typeof pgHighlightLine === 'function') pgHighlightLine(null);
+
+            const ctrl = document.getElementById('animControls');
+            if (mode === 'ui') {
+                document.getElementById('playground').style.display = 'none';
+                document.getElementById('uiControls').style.display = 'flex';
+                document.getElementById('uiCodePanel').style.display = 'block';
+                if (ctrl) document.getElementById('uiCodeFooter').appendChild(ctrl);
+                draw();
+                setCode('# Array-based Max Heap\nheap = []');
+            } else {
+                document.getElementById('uiControls').style.display = 'none';
+                document.getElementById('uiCodePanel').style.display = 'none';
+                document.getElementById('playground').style.display = 'block';
+                if (ctrl) document.getElementById('pgAnimFooter').appendChild(ctrl);
+                draw();
+                initPlaygroundEditor();
+            }
+        }
+
+        // ── Max Heap Logic (UI mode) ─────────────────────────────
         function resetTree() {
             heap = [];
-            draw();
-            setCode('heap = []');
-            setMsg('Heap has been reset.');
+            animEngine.loadSteps([
+                { heapState: [], code: 'heap = []', line: '1', msg: 'Heap has been reset.' }
+            ]);
         }
 
         function swap(i, j) {
-            let temp = heap[i];
+            const temp = heap[i];
             heap[i] = heap[j];
             heap[j] = temp;
         }
 
         function upheap(i) {
             while (i > 0) {
-                let p = Math.floor((i - 1) / 2);
-                if (heap[i] > heap[p]) {
-                    swap(i, p);
-                    i = p;
-                } else {
-                    break;
-                }
+                const p = Math.floor((i - 1) / 2);
+                if (heap[i] > heap[p]) { swap(i, p); i = p; }
+                else break;
             }
         }
 
         function downheap(i) {
-            let n = heap.length;
+            const n = heap.length;
             while (true) {
-                let left = 2 * i + 1;
-                let right = 2 * i + 2;
+                const left = 2 * i + 1, right = 2 * i + 2;
                 let largest = i;
-
                 if (left < n && heap[left] > heap[largest]) largest = left;
                 if (right < n && heap[right] > heap[largest]) largest = right;
-
-                if (largest !== i) {
-                    swap(i, largest);
-                    i = largest;
-                } else {
-                    break;
-                }
+                if (largest !== i) { swap(i, largest); i = largest; }
+                else break;
             }
         }
 
@@ -142,124 +271,106 @@
             const val = parseFloat(document.getElementById('insVal').value);
             if (isNaN(val)) { showPopup('Please enter a valid number.'); return; }
 
+            const baseCode = `def insert(self, val):\n    self.heap.append(val)\n    self.upheap(len(self.heap) - 1)\n\n# Inserted ${val}`;
             heap.push(val);
+            const beforeUp = [...heap];
             upheap(heap.length - 1);
-            
-            draw();
-            setCode(`def insert(self, val):\n    self.heap.append(val)\n    self.upheap(len(self.heap) - 1)\n\n# Inserted ${val}`);
             setComplexity('O(log N)', 'O(1)');
-            setMsg('Inserted ' + val + ' into Max Heap.');
+            animEngine.loadSteps([
+                { heapState: beforeUp, code: baseCode, line: '2', msg: 'Appended ' + val + ' at leaf.' },
+                { heapState: [...heap], code: baseCode, line: '3', msg: 'Upheap complete — root max is ' + heap[0] + '.' }
+            ]);
             document.getElementById('insVal').value = '';
         }
 
         function doExtract() {
             if (heap.length === 0) { showPopup('Heap is empty.'); return; }
-            
-            let maxVal = heap[0];
-            let lastVal = heap.pop();
-            
+            const maxVal = heap[0];
+            const lastVal = heap.pop();
             if (heap.length > 0) {
                 heap[0] = lastVal;
                 downheap(0);
             }
-            
-            draw();
-            setCode(`def extract_max(self):\n    if len(self.heap) == 0: return None\n    max_val = self.heap[0]\n    last_val = self.heap.pop()\n    if len(self.heap) > 0:\n        self.heap[0] = last_val\n        self.downheap(0)\n    return max_val\n\n# Extracted ${maxVal}`);
+            const baseCode = `def extract_max(self):\n    if not self.heap: return None\n    max_val = self.heap[0]\n    last = self.heap.pop()\n    if self.heap:\n        self.heap[0] = last\n        self.downheap(0)\n    return max_val\n\n# Extracted ${maxVal}`;
             setComplexity('O(log N)', 'O(1)');
-            setMsg('Extracted maximum value: ' + maxVal);
+            animEngine.loadSteps([
+                { heapState: [...heap], code: baseCode, line: '3-8', msg: 'Extracted max value: ' + maxVal }
+            ]);
         }
 
+        // ── Drawing ──────────────────────────────────────────────
         function calcTree(idx, x, y, dx) {
             if (idx >= heap.length) return;
-            heapNodes[idx] = { x: x, y: y };
-            calcTree(2 * idx + 1, x - dx, y + 70, dx / 2);
-            calcTree(2 * idx + 2, x + dx, y + 70, dx / 2);
+            heapNodes[idx] = { x, y };
+            calcTree(2 * idx + 1, x - dx, y + 66, dx / 2);
+            calcTree(2 * idx + 2, x + dx, y + 66, dx / 2);
         }
 
-        function drawConnections() {
+        function drawConnections(colEdge) {
             ctx.lineWidth = 2;
-            ctx.strokeStyle = '#555';
+            ctx.strokeStyle = colEdge;
             for (let i = 0; i < heap.length; i++) {
-                let left = 2 * i + 1;
-                let right = 2 * i + 2;
+                const left = 2 * i + 1, right = 2 * i + 2;
                 if (left < heap.length) {
-                    ctx.beginPath();
-                    ctx.moveTo(heapNodes[i].x, heapNodes[i].y);
-                    ctx.lineTo(heapNodes[left].x, heapNodes[left].y);
-                    ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(heapNodes[i].x, heapNodes[i].y); ctx.lineTo(heapNodes[left].x, heapNodes[left].y); ctx.stroke();
                 }
                 if (right < heap.length) {
-                    ctx.beginPath();
-                    ctx.moveTo(heapNodes[i].x, heapNodes[i].y);
-                    ctx.lineTo(heapNodes[right].x, heapNodes[right].y);
-                    ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(heapNodes[i].x, heapNodes[i].y); ctx.lineTo(heapNodes[right].x, heapNodes[right].y); ctx.stroke();
                 }
             }
         }
 
-        function drawNodes() {
+        function drawNodes(colors) {
             for (let i = 0; i < heap.length; i++) {
-                let n = heapNodes[i];
+                const n = heapNodes[i];
+                const isRoot = (i === 0);
                 ctx.beginPath();
                 ctx.arc(n.x, n.y, RADIUS, 0, 2 * Math.PI);
-                ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--panel-bg');
+                ctx.fillStyle = isRoot ? colors.headBg : colors.bg;
                 ctx.fill();
-                ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--canvas-border');
-                ctx.lineWidth = 2;
+                ctx.strokeStyle = isRoot ? colors.accent : colors.border;
+                ctx.lineWidth = isRoot ? 2.5 : 2;
                 ctx.stroke();
 
-                ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--canvas-text');
-                ctx.font = 'bold 15px Arial';
+                ctx.fillStyle = colors.text;
+                ctx.font = 'bold 14px monospace';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(heap[i], n.x, n.y);
             }
         }
 
-        
-        function getHeapDepth() {
-            if (heap.length === 0) return 0;
-            return Math.floor(Math.log2(heap.length)) + 1;
-        }
-
-        function getHeapNodeBounds(bounds) {
-            for (let i = 0; i < heapNodes.length; i++) {
-                if (!heapNodes[i]) continue;
-                if (heapNodes[i].x < bounds.minX) bounds.minX = heapNodes[i].x;
-                if (heapNodes[i].x > bounds.maxX) bounds.maxX = heapNodes[i].x;
-                if (heapNodes[i].y > bounds.maxY) bounds.maxY = heapNodes[i].y;
-            }
-        }
+        function getHeapDepth() { return heap.length === 0 ? 0 : Math.floor(Math.log2(heap.length)) + 1; }
 
         function resizeCanvasForTree() {
             if (heap.length === 0) {
                 canvas.width = 800;
-                canvas.height = 400;
+                canvas.height = 280;
                 return;
             }
-            let d = getHeapDepth();
-            let initDx = Math.max(40, d <= 3 ? 80 : 60);
-            let topDx = initDx * Math.pow(2, Math.max(0, d - 2));
-            
+            const d = getHeapDepth();
+            const initDx = Math.max(36, d <= 3 ? 80 : 54);
             heapNodes = [];
-            calcTree(0, 0, RADIUS + 10, topDx);
-            
-            let bounds = { minX: Infinity, maxX: -Infinity, maxY: 0 };
-            getHeapNodeBounds(bounds);
-            
-            let padding = RADIUS + 30;
-            let reqWidth = Math.max(800, (bounds.maxX - bounds.minX) + padding * 2);
-            let reqHeight = Math.max(400, bounds.maxY + padding + 20);
-            
+            calcTree(0, 0, RADIUS + 18, initDx * Math.pow(2, Math.max(0, d - 2)));
+
+            const bounds = { minX: Infinity, maxX: -Infinity, maxY: 0 };
+            for (const n of heapNodes) {
+                if (!n) continue;
+                if (n.x < bounds.minX) bounds.minX = n.x;
+                if (n.x > bounds.maxX) bounds.maxX = n.x;
+                if (n.y > bounds.maxY) bounds.maxY = n.y;
+            }
+
+            const padding = RADIUS + 30;
+            const reqWidth = Math.max(800, (bounds.maxX - bounds.minX) + padding * 2);
+            const reqHeight = Math.max(280, bounds.maxY + padding + 16);
             canvas.width = reqWidth;
             canvas.height = reqHeight;
-            
-            let offsetX = (reqWidth / 2) - ((bounds.minX + bounds.maxX) / 2);
-            for (let i = 0; i < heapNodes.length; i++) {
-                if (heapNodes[i]) heapNodes[i].x += offsetX;
-            }
-            
-            let wrapper = canvas.parentElement;
+
+            const offsetX = (reqWidth / 2) - ((bounds.minX + bounds.maxX) / 2);
+            for (const n of heapNodes) { if (n) n.x += offsetX; }
+
+            const wrapper = canvas.parentElement;
             if (wrapper && wrapper.classList.contains('canvas-wrapper')) {
                 wrapper.scrollLeft = (canvas.width - wrapper.clientWidth) / 2;
             }
@@ -268,17 +379,28 @@
         function draw() {
             resizeCanvasForTree();
             ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const rs = getComputedStyle(document.documentElement);
+            const colors = {
+                headBg: rs.getPropertyValue('--canvas-head').trim() || '#0d1a2e',
+                bg: rs.getPropertyValue('--canvas-filled').trim() || '#151a26',
+                border: rs.getPropertyValue('--canvas-border').trim() || '#64a8e0',
+                accent: rs.getPropertyValue('--canvas-accent').trim() || '#c586c0',
+                text: rs.getPropertyValue('--canvas-text').trim() || '#e0e3eb',
+                emptyText: rs.getPropertyValue('--canvas-text-empty').trim() || '#3e4558',
+                edge: rs.getPropertyValue('--panel-border-strong').trim() || '#475569'
+            };
+
             if (heap.length === 0) {
-                ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--canvas-text-empty');
-                ctx.font = '15px Arial';
+                ctx.fillStyle = colors.emptyText;
+                ctx.font = '14px Arial, sans-serif';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText('Heap is empty', canvas.width / 2, canvas.height / 2);
+                ctx.fillText('Max Heap is empty', canvas.width / 2, canvas.height / 2);
                 return;
             }
-            // positions already calculated by resizeCanvasForTree()
-            drawConnections();
-            drawNodes();
+            drawConnections(colors.edge);
+            drawNodes(colors);
         }
 
         function setCode(t) {
@@ -291,19 +413,308 @@
             document.getElementById('badgeTime').textContent = 'Waktu: ' + time;
             document.getElementById('badgeSpace').textContent = 'Ruang: ' + space;
         }
-        function setMsg(t) { document.getElementById('msg').textContent = t; }
 
-        draw();
-        setCode('# Array-based Max Heap\nheap = []');
-    
-        window.addEventListener('themeChanged', () => {
-            if (typeof draw === 'function') draw();
+        window.addEventListener('themeChanged', () => { if (typeof draw === 'function') draw(); });
+
+        // ── MaxHeap Code Playground Configuration ────────────────
+        const PYTHON_CLASS_LOCKED = `class MaxHeap:
+    def __init__(self):
+        self.heap = []
+
+    def insert(self, val):
+        self.heap.append(val)
+        self._upheap(len(self.heap) - 1)
+
+    def extract_max(self):
+        if len(self.heap) == 0:
+            return None
+        max_val = self.heap[0]
+        last = self.heap.pop()
+        if len(self.heap) > 0:
+            self.heap[0] = last
+            self._downheap(0)
+        return max_val
+
+    def peek(self):
+        return self.heap[0] if self.heap else None
+
+    def _upheap(self, i):
+        while i > 0:
+            p = (i - 1) // 2
+            if self.heap[i] > self.heap[p]:
+                self.heap[i], self.heap[p] = self.heap[p], self.heap[i]
+                i = p
+            else:
+                break
+
+    def _downheap(self, i):
+        n = len(self.heap)
+        while True:
+            l, r, largest = 2 * i + 1, 2 * i + 2, i
+            if l < n and self.heap[l] > self.heap[largest]: largest = l
+            if r < n and self.heap[r] > self.heap[largest]: largest = r
+            if largest != i:
+                self.heap[i], self.heap[largest] = self.heap[largest], self.heap[i]
+                i = largest
+            else:
+                break`;
+
+        const JAVA_CLASS_LOCKED = `import java.util.*;
+
+public class MaxHeap {
+    private List<Integer> heap = new ArrayList<>();
+
+    public MaxHeap() {}
+
+    public void insert(int val) {
+        heap.add(val);
+        upheap(heap.size() - 1);
+    }
+
+    public int extractMax() {
+        if (heap.isEmpty()) return -1;
+        int maxVal = heap.get(0);
+        int last = heap.remove(heap.size() - 1);
+        if (!heap.isEmpty()) {
+            heap.set(0, last);
+            downheap(0);
+        }
+        return maxVal;
+    }
+
+    public int peek() { return heap.isEmpty() ? -1 : heap.get(0); }
+
+    private void upheap(int i) {
+        while (i > 0) {
+            int p = (i - 1) / 2;
+            if (heap.get(i) > heap.get(p)) {
+                Collections.swap(heap, i, p);
+                i = p;
+            } else break;
+        }
+    }
+
+    private void downheap(int i) {
+        int n = heap.size();
+        while (true) {
+            int l = 2 * i + 1, r = 2 * i + 2, largest = i;
+            if (l < n && heap.get(l) > heap.get(largest)) largest = l;
+            if (r < n && heap.get(r) > heap.get(largest)) largest = r;
+            if (largest != i) { Collections.swap(heap, i, largest); i = largest; }
+            else break;
+        }
+    }
+}`;
+
+        const JAVA_CLASS_INSTRUMENTED = `import java.util.*;
+
+public class MaxHeap {
+    private List<Integer> heap = new ArrayList<>();
+
+    private static int __amLine() {
+        StackTraceElement[] st = Thread.currentThread().getStackTrace();
+        for (StackTraceElement e : st) {
+            if ("main".equals(e.getMethodName())) return e.getLineNumber();
+        }
+        return st.length > 3 ? st[3].getLineNumber() : -1;
+    }
+
+    private String __amSnap() {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < heap.size(); i++) {
+            if (i > 0) sb.append(",");
+            sb.append(heap.get(i));
+        }
+        return sb.toString();
+    }
+
+    public MaxHeap() {
+        System.out.println("__AM__:" + __amLine() + ":INIT:");
+    }
+
+    public void insert(int val) {
+        int ln = __amLine();
+        heap.add(val);
+        upheap(heap.size() - 1);
+        System.out.println("__AM__:" + ln + ":INSERT:" + val + "|" + __amSnap());
+    }
+
+    public int extractMax() {
+        int ln = __amLine();
+        if (heap.isEmpty()) {
+            System.out.println("__AM__:" + ln + ":EMPTY:");
+            return -1;
+        }
+        int maxVal = heap.get(0);
+        int last = heap.remove(heap.size() - 1);
+        if (!heap.isEmpty()) {
+            heap.set(0, last);
+            downheap(0);
+        }
+        System.out.println("__AM__:" + ln + ":EXTRACT:" + maxVal + "|" + __amSnap());
+        return maxVal;
+    }
+
+    public int peek() { return heap.isEmpty() ? -1 : heap.get(0); }
+
+    private void upheap(int i) {
+        while (i > 0) {
+            int p = (i - 1) / 2;
+            if (heap.get(i) > heap.get(p)) { Collections.swap(heap, i, p); i = p; }
+            else break;
+        }
+    }
+
+    private void downheap(int i) {
+        int n = heap.size();
+        while (true) {
+            int l = 2 * i + 1, r = 2 * i + 2, largest = i;
+            if (l < n && heap.get(l) > heap.get(largest)) largest = l;
+            if (r < n && heap.get(r) > heap.get(largest)) largest = r;
+            if (largest != i) { Collections.swap(heap, i, largest); i = largest; }
+            else break;
+        }
+    }
+}`;
+
+        const PYTHON_BRIDGE = `
+# AlgoMotion Bridge
+try:
+    _am_orig_init = MaxHeap.__init__
+    _am_orig_ins  = MaxHeap.insert
+    _am_orig_ext  = MaxHeap.extract_max
+
+    def _am_init(self):
+        _am_orig_init(self)
+        _am_init_mark()
+
+    def _am_ins(self, val):
+        _am_orig_ins(self, val)
+        _am_record(list(self.heap), 'insert(' + str(val) + ')', 'insert')
+
+    def _am_ext(self):
+        val = _am_orig_ext(self)
+        _am_record(list(self.heap), 'extract_max() returned ' + str(val), 'extract')
+        return val
+
+    MaxHeap.__init__    = _am_init
+    MaxHeap.insert      = _am_ins
+    MaxHeap.extract_max = _am_ext
+except NameError:
+    pass
+`;
+
+        function parseHeapSnap(snapStr) {
+            if (!snapStr) return [];
+            return snapStr.split(',').filter(s => s !== '').map(v => parseFloat(v));
+        }
+
+        new AlgoPlayground({
+            className: 'MaxHeap',
+            animEngine: animEngine,
+            pythonClassLocked: PYTHON_CLASS_LOCKED,
+            javaClassLocked: JAVA_CLASS_LOCKED,
+            javaClassInstrumented: JAVA_CLASS_INSTRUMENTED,
+            pythonBridge: PYTHON_BRIDGE,
+            pythonMethods: ['insert', 'extract_max', 'peek'],
+            noStepsMessage: 'No insert() or extract_max() calls were detected.\nMake sure you create a MaxHeap and call insert() / extract_max() on it.',
+            guideHtml: {
+                python: 'Write operations in <code>main()</code> &bull; e.g. <code>h.insert(40)</code>, <code>h.extract_max()</code>',
+                java: 'Write operations in <code>main()</code> &bull; e.g. <code>h.insert(40);</code>, <code>h.extractMax();</code>'
+            },
+            getPythonMain: () => `h = MaxHeap()\nh.insert(15)\nh.insert(40)\nh.insert(25)\nh.insert(50)\nh.insert(30)\nh.extract_max()`,
+            getJavaMain: () => `MaxHeap h = new MaxHeap();\nh.insert(15);\nh.insert(40);\nh.insert(25);\nh.insert(50);\nh.insert(30);\nh.extractMax();`,
+            classLineMap: {
+                python: {
+                    init:    [1, 2],
+                    insert:  [4, 5, 6],
+                    extract: [8, 11, 14, 15, 16]
+                },
+                java: {
+                    init:    [5],
+                    insert:  [7, 8, 9],
+                    extract: [12, 14, 17, 18, 20]
+                }
+            },
+            setupPythonBuiltins(ctx) {
+                Sk.builtins['_am_init_mark'] = new Sk.builtin.func(() => {
+                    if (ctx.initLine === null) ctx.initLine = ctx.currentLine;
+                    return Sk.builtin.none.none$;
+                });
+                Sk.builtins['_am_record'] = new Sk.builtin.func((skList, skMsg, skOp) => {
+                    const arr = [];
+                    if (skList && skList.v) {
+                        for (let i = 0; i < skList.v.length; i++) {
+                            const item = skList.v[i];
+                            arr.push(item && item.v !== undefined ? item.v : null);
+                        }
+                    }
+                    const msg = skMsg && skMsg.v !== undefined ? String(skMsg.v) : String(skMsg);
+                    const op = skOp && skOp.v !== undefined ? String(skOp.v) : 'insert';
+                    ctx.pushStep({
+                        heapState: arr,
+                        code: '# ' + msg + '\n\n' + ctx.userMain,
+                        line: '',
+                        msg: msg,
+                        pgLine: { main: ctx.currentLine, locked: ctx.classLines[op] || null }
+                    });
+                    return Sk.builtin.none.none$;
+                });
+            },
+            createJavaRunState: () => ({}),
+            onJavaToken(op, payload, callerLine, ctx) {
+                if (op === 'INIT') { if (ctx.initLine === null) ctx.initLine = callerLine; return; }
+                if (op === 'EMPTY') {
+                    ctx.pushStep({
+                        heapState: [],
+                        code: '// Heap is empty',
+                        line: '',
+                        msg: 'extractMax() — heap is empty',
+                        pgLine: { main: callerLine, locked: ctx.classLines.extract }
+                    });
+                    return;
+                }
+                const [valStr, snapStr] = payload.split('|');
+                const arr = parseHeapSnap(snapStr);
+                if (op === 'INSERT') {
+                    ctx.pushStep({
+                        heapState: arr,
+                        code: '// insert(' + valStr + ')',
+                        line: '',
+                        msg: 'insert(' + valStr + ')',
+                        pgLine: { main: callerLine, locked: ctx.classLines.insert }
+                    });
+                } else if (op === 'EXTRACT') {
+                    ctx.pushStep({
+                        heapState: arr,
+                        code: '// extractMax() returned ' + valStr,
+                        line: '',
+                        msg: 'extractMax() returned ' + valStr,
+                        pgLine: { main: callerLine, locked: ctx.classLines.extract }
+                    });
+                }
+            },
+            onRunComplete(lang, ctx) {
+                heap = ctx.steps.length > 0 ? [...ctx.steps[ctx.steps.length - 1].heapState] : [];
+            },
+            buildInitStep(lang, sourceLabel, ctx) {
+                return {
+                    heapState: [],
+                    code: lang === 'python' ? '# Playground started' : `// [${sourceLabel}] Initialized`,
+                    line: '',
+                    msg: `${sourceLabel}: initialized MaxHeap()`,
+                    pgLine: ctx.initLine !== null
+                        ? { main: ctx.initLine, locked: ctx.classLines.init || null }
+                        : null,
+                    consoleOut: ctx.steps.length === 0 ? ctx.consoleBuf : ''
+                };
+            }
         });
     </script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+    <script
+        src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/line-highlight/prism-line-highlight.min.js"></script>
 </body>
 
 </html>
-
-

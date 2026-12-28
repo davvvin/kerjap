@@ -10,6 +10,9 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
     <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/line-highlight/prism-line-highlight.min.css"
         rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+    <script src="https://skulpt.org/js/skulpt.min.js" type="text/javascript"></script>
+    <script src="https://skulpt.org/js/skulpt-stdlib.js" type="text/javascript"></script>
 </head>
 
 <body>
@@ -18,20 +21,59 @@
     <nav-bar></nav-bar>
     <h2>Array (Fixed-Size)</h2>
 
-    <div class="tech-panel" style="margin-top: 20px;">
-        <strong>Deskripsi Teknis:</strong> Array adalah struktur data linear bersifat statis yang mengalokasikan memori secara berurutan (contiguous). Elemen-elemen diakses secara langsung melalui indeks berbasis nol dalam waktu O(1).
+    <!-- Collapsible Theory & Analogy Pills -->
+    <div class="info-toggle-row">
+        <button class="info-pill-btn" id="btnToggleTech" onclick="toggleInfoPanel('tech')">
+            <span class="info-badge tech">TECH</span> Deskripsi Teknis <span class="arrow" id="arrowTech">&#9662;</span>
+        </button>
+        <button class="info-pill-btn" id="btnToggleTip" onclick="toggleInfoPanel('tip')">
+            <span class="info-badge tip">TIP</span> Analogi Dunia Nyata <span class="arrow" id="arrowTip">&#9662;</span>
+        </button>
     </div>
-    
 
-    <!-- INIT -->
-    <div id="initScreen">
-        <label>Array size: <input id="sizeInput" type="number" min="1" max="20" placeholder="e.g. 6" /></label>
+    <div class="info-expand-container">
+        <div id="techPanel" class="tech-panel collapsible-info" style="display:none;">
+            <strong>Deskripsi Teknis:</strong> Array adalah struktur data linear bersifat statis yang mengalokasikan
+            memori secara berurutan (contiguous). Elemen-elemen diakses secara langsung melalui indeks berbasis nol
+            dalam waktu O(1).
+        </div>
+        <div id="tipPanel" class="analogy-panel collapsible-info" style="display:none;">
+            <strong>Analogi Dunia Nyata:</strong> Array statis ibarat rak loker di sekolah yang jumlahnya sudah tetap
+            sejak awal. Anda bisa langsung menaruh buku di loker nomor 3 dengan sangat cepat, tapi jika semua loker
+            penuh, Anda tidak bisa memaksakan menambah barang!
+        </div>
+    </div>
+
+    <!-- Compact Mode Switcher -->
+    <div id="modeSwitchBar" class="mode-switch-bar" style="display:none;">
+        <button class="mode-switch-btn" id="btnModeUi" onclick="selectMode('ui')">UI Input</button>
+        <button class="mode-switch-btn" id="btnModeCode" onclick="selectMode('code')">Code Input</button>
+    </div>
+
+    <!-- STEP 1: Mode selection -->
+    <div id="modeScreen" class="mode-screen">
+        <h3>Choose input mode</h3>
+        <div class="mode-cards">
+            <div class="mode-card" onclick="selectMode('ui')">
+                <div class="mode-card-title">UI Input</div>
+                <div class="mode-card-desc">Use buttons to insert, update, delete, and visualize array slots step by step.</div>
+            </div>
+            <div class="mode-card" onclick="selectMode('code')">
+                <div class="mode-card-title">Code Input</div>
+                <div class="mode-card-desc">Write Python or Java code. AlgoMotion runs it and animates the result.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- STEP 2a: Size input (UI mode only) -->
+    <div id="initScreen" style="display:none">
+        <label>Array size: <input id="sizeInput" type="number" min="1" max="50" placeholder="e.g. 6" /></label>
         <button onclick="initArray()">Create Array</button>
     </div>
 
-    <!-- MAIN -->
+    <!-- Main visualization area -->
     <div id="mainScreen" style="display:none">
-        <div class="controls">
+        <div class="controls" id="uiControls">
             <span class="ctrl-group">
                 <label>Insert</label>
                 <input id="insVal" type="number" placeholder="value" />
@@ -55,97 +97,206 @@
         </div>
 
         <div class="viz-row">
-            <div class="canvas-wrapper" style="overflow-x: auto; overflow-y: hidden; max-width: 100%; border: 1px solid var(--border-color, #334155); border-radius: 8px;">
-            <canvas id="c" height="140"></canvas>
-        </div>
-            <div class="code-panel">
-                <div class="code-label">// Python <engine-controls id="animControls"></engine-controls></div>
-                <pre id="codePre"><code id="codeDisplay" class="language-python">No operations yet.</code></pre>
+            <div class="canvas-wrapper canvas-wide" id="canvasWrapper">
+                <canvas id="c" height="140" style="border: none; background: transparent; box-shadow: none;"></canvas>
+            </div>
 
+            <!-- UI Mode Code Panel -->
+            <div class="code-panel" id="uiCodePanel" style="display:none">
+                <div class="code-label">// Python</div>
+                <pre id="codePre"><code id="codeDisplay" class="language-python">No operations yet.</code></pre>
                 <div class="complexity-container" id="complexityBadges" style="display:none;">
                     <div class="badge badge-time" id="badgeTime">Waktu: O(1)</div>
                     <div class="badge badge-space" id="badgeSpace">Ruang: O(1)</div>
                 </div>
+                <div id="uiCodeFooter"
+                    style="padding: 8px 12px; border-top: 1px solid var(--panel-border); background: var(--panel-bg-soft); display: flex; justify-content: center;">
+                </div>
+            </div>
+
+            <!-- Code Playground Panel -->
+            <div class="playground-panel" id="playground" style="display:none">
+                <div class="pg-header">
+                    <div class="lang-tabs">
+                        <button class="lang-tab active" id="tabPython" onclick="switchLang('python')">Python</button>
+                        <button class="lang-tab" id="tabJava" onclick="switchLang('java')">Java</button>
+                    </div>
+
+                    <div class="pg-header-guide" id="pgHeaderGuide">
+                        <span class="guide-tag">Guide</span>
+                        <span class="guide-text">Write operations in <code>main()</code> &bull; e.g. <code>a.add(10)</code>, <code>a.set(0, 99)</code>, <code>a.delete(1)</code></span>
+                    </div>
+
+                    <div class="pg-actions">
+                        <input type="file" id="pgFileInput" accept=".py,.java,.txt" style="display:none" onchange="handleFileUpload(event)">
+                        <button class="pg-btn-secondary" onclick="document.getElementById('pgFileInput').click()" title="Import code from .py or .java file">Upload</button>
+                        <button class="pg-btn-secondary" onclick="resetCode()">Reset</button>
+                        <button class="pg-btn-run" id="runBtn" onclick="runCode()">Run</button>
+                    </div>
+                </div>
+
+                <div class="pg-split">
+                    <div class="pg-pane">
+                        <div class="pg-pane-label locked">
+                            Class Definition
+                            <span class="lock-badge">read-only</span>
+                        </div>
+                        <div class="pg-locked-body" id="lockedPane">
+                            <div id="lockedEditorMount"></div>
+                        </div>
+                    </div>
+                    <div class="pg-pane">
+                        <div class="pg-pane-label editable" id="mainPaneLabel">main() — editable</div>
+                        <div class="pg-editable-body">
+                            <textarea id="codeEditor"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pg-running-label" id="runningLabel">
+                    <span>&#9654;</span> Sending to Java runtime...
+                </div>
+
+                <div class="pg-error-panel" id="errorPanel" style="display:none">
+                    <div class="pg-error-title" id="errorTitle">Error</div>
+                    <pre class="pg-error-body" id="errorBody"></pre>
+                </div>
+
+                <div class="pg-console-panel" id="consolePanel" style="display:none">
+                    <div class="pg-console-header">Console Output</div>
+                    <pre class="pg-console-body" id="consoleBody"></pre>
+                </div>
+
+                <div class="pg-anim-footer" id="pgAnimFooter">
+                    <engine-controls id="animControls"></engine-controls>
+                </div>
             </div>
         </div>
         <div id="msg" class="msg"></div>
-    
-        <div class="analogy-panel" style="margin-top: 20px;">
-        <strong>Analogi Dunia Nyata:</strong> Array statis ibarat rak loker di sekolah yang jumlahnya sudah tetap sejak awal. Anda bisa langsung menaruh buku di loker nomor 3 dengan sangat cepat, tapi jika semua loker penuh, Anda tidak bisa memaksakan menambah barang!
-    </div>
     </div>
 
     <!-- POPUP -->
     <div class="popup-overlay" id="popupOverlay">
         <div class="popup-box">
-            <div class="popup-icon">[Warning]️</div>
+            <div class="popup-icon">[Warning]</div>
             <p id="popupMsg"></p>
             <button onclick="closePopup()">OK</button>
         </div>
     </div>
 
-
     <script>
-        // popup.js — shared error popup utility
-
         function showPopup(message) {
             document.getElementById('popupMsg').textContent = message;
             document.getElementById('popupOverlay').classList.add('show');
         }
-
         function closePopup() {
             document.getElementById('popupOverlay').classList.remove('show');
         }
-
-        // close on overlay click
         document.addEventListener('click', function (e) {
             if (e.target.id === 'popupOverlay') closePopup();
         });
-
     </script>
     <script src="engine.js"></script>
+    <script src="playground.js"></script>
 
     <script>
-        const CELL_W = 60, CELL_H = 50, START_X = 10, START_Y = 30;
+        const CELL_W = 72, CELL_H = 50, START_X = 24, START_Y = 46;
         const canvas = document.getElementById('c');
         const ctx = canvas.getContext('2d');
 
-        let arr = [];   // NaN = empty
+        let arr = [];       // NaN = empty
         let capacity = 0;
-        let ghostIdx = null; // index of ghost box to show
-        let modifiedIdx = null; // yellow highlight for recently changed values
+        let ghostIdx = null;
+        let modifiedIdx = null;
+        let pgMode = 'ui';
 
-        // ── Step-by-Step Engine ───────────────────────────────────────────────
         const animEngine = new AnimEngine((step) => {
-            arr = [...step.arrState];
-            capacity = step.capState;
+            arr = step.arrState ? [...step.arrState] : Array(capacity).fill(NaN);
+            if (step.capState !== undefined) capacity = step.capState;
             ghostIdx = step.ghostIdx !== undefined ? step.ghostIdx : null;
             modifiedIdx = step.modifiedIdx !== undefined ? step.modifiedIdx : null;
+            resizeCanvas();
             draw();
         });
 
+        // ── Mode selection & switching ───────────────────────────
+        function selectMode(mode) {
+            const wasInModeScreen = document.getElementById('modeScreen').style.display !== 'none';
+            pgMode = mode;
+            document.getElementById('modeScreen').style.display = 'none';
+
+            const switchBar = document.getElementById('modeSwitchBar');
+            if (switchBar) switchBar.style.display = 'inline-flex';
+            document.getElementById('btnModeUi').classList.toggle('active', mode === 'ui');
+            document.getElementById('btnModeCode').classList.toggle('active', mode === 'code');
+
+            animEngine.stopAuto();
+            if (typeof pgHighlightLine === 'function') pgHighlightLine(null);
+
+            const ctrl = document.getElementById('animControls');
+            if (mode === 'ui') {
+                document.getElementById('playground').style.display = 'none';
+                if (!wasInModeScreen && capacity > 0) {
+                    document.getElementById('initScreen').style.display = 'none';
+                    document.getElementById('mainScreen').style.display = 'block';
+                    document.getElementById('uiControls').style.display = 'flex';
+                    document.getElementById('uiCodePanel').style.display = 'block';
+                    if (ctrl) document.getElementById('uiCodeFooter').appendChild(ctrl);
+                    const sizeInput = document.getElementById('sizeInput');
+                    if (sizeInput) sizeInput.value = capacity;
+                    resizeCanvas();
+                    draw();
+                    setCode('# Fixed-size Array\narr = [None] * ' + capacity);
+                } else {
+                    document.getElementById('mainScreen').style.display = 'none';
+                    document.getElementById('initScreen').style.display = 'block';
+                }
+            } else {
+                if (capacity <= 0) {
+                    capacity = 6;
+                    arr = Array(capacity).fill(NaN);
+                }
+                ghostIdx = null;
+                modifiedIdx = null;
+                document.getElementById('initScreen').style.display = 'none';
+                document.getElementById('uiControls').style.display = 'none';
+                document.getElementById('uiCodePanel').style.display = 'none';
+                document.getElementById('playground').style.display = 'block';
+                document.getElementById('mainScreen').style.display = 'block';
+                if (ctrl) document.getElementById('pgAnimFooter').appendChild(ctrl);
+                resizeCanvas();
+                draw();
+                initPlaygroundEditor();
+            }
+        }
+
+        // ── Array operations (UI mode) ───────────────────────────
         function initArray() {
-            const size = parseInt(document.getElementById('sizeInput').value);
+            const size = parseInt(document.getElementById('sizeInput').value, 10);
             if (!size || size < 1) { showPopup('Please enter a valid size.'); return; }
-            capacity = size;
-            arr = Array(size).fill(NaN);
+            capacity = Math.min(100, Math.max(1, size));
+            arr = Array(capacity).fill(NaN);
             ghostIdx = null;
             modifiedIdx = null;
             document.getElementById('initScreen').style.display = 'none';
             document.getElementById('mainScreen').style.display = 'block';
+            document.getElementById('uiControls').style.display = 'flex';
+            document.getElementById('uiCodePanel').style.display = 'block';
+            document.getElementById('playground').style.display = 'none';
+            const ctrl = document.getElementById('animControls');
+            if (ctrl) document.getElementById('uiCodeFooter').appendChild(ctrl);
             resizeCanvas();
 
             animEngine.loadSteps([
                 {
                     arrState: [...arr], capState: capacity, line: "1-2",
-                    code: '# Create fixed-size array\narr = [None] * ' + size,
-                    msg: 'Array of size ' + size + ' initialized.'
+                    code: '# Create fixed-size array\narr = [None] * ' + capacity,
+                    msg: 'Array of size ' + capacity + ' initialized.'
                 }
             ]);
         }
 
         function resetArray() {
-            capacity = arr.length;
             arr = Array(capacity).fill(NaN);
             ghostIdx = null;
             modifiedIdx = null;
@@ -158,53 +309,47 @@
             ]);
         }
 
-        // ── Insert ────────────────────────────────────────────────────
         function doInsert() {
             const val = document.getElementById('insVal').value.trim();
             const idxRaw = document.getElementById('insIdx').value.trim();
 
             if (val === '') { showPopup('Please enter a value.'); return; }
             const v = parseFloat(val);
-
-            let steps = [];
-            const baseCode = `def addData(self, newData):\n    # newData = ${v}\n    self.items[self.N] = newData\n    self.N = self.N + 1\n    return`;
+            const steps = [];
 
             if (idxRaw === '') {
                 const nextEmpty = arr.findIndex(x => isNaN(x));
                 if (nextEmpty === -1) {
-                    showPopup('[Warning]️ Array Overflow! Kapasitas penuh. Di struktur statis Python, mencoba memasukkan data ke indeks yang tidak ada akan menyebabkan IndexError: assignment index out of range!');
+                    showPopup('Array Overflow! Kapasitas penuh.');
                     return;
                 }
-
-                steps.push({ arrState: [...arr], capState: capacity, ghostIdx: nextEmpty, code: baseCode, line: "1", msg: "Memanggil fungsi addData..." });
-                steps.push({ arrState: [...arr], capState: capacity, ghostIdx: nextEmpty, code: baseCode, line: "2", msg: "Menyiapkan newData = " + v });
+                const baseCode = `def add(self, new_data):\n    # new_data = ${v}\n    self.items[self.n] = new_data\n    self.n += 1\n    return`;
+                steps.push({ arrState: [...arr], capState: capacity, ghostIdx: nextEmpty, code: baseCode, line: "1", msg: "Memanggil fungsi add..." });
+                steps.push({ arrState: [...arr], capState: capacity, ghostIdx: nextEmpty, code: baseCode, line: "2", msg: "Menyiapkan new_data = " + v });
 
                 arr[nextEmpty] = v;
-                steps.push({ arrState: [...arr], capState: capacity, ghostIdx: null, modifiedIdx: nextEmpty, code: baseCode, line: "3", msg: "Memasukkan nilai ke dalam array." });
-                steps.push({ arrState: [...arr], capState: capacity, ghostIdx: null, modifiedIdx: nextEmpty, code: baseCode, line: "4", msg: "Menambah ukuran N (virtual size)." });
+                steps.push({ arrState: [...arr], capState: capacity, ghostIdx: null, modifiedIdx: nextEmpty, code: baseCode, line: "3", msg: "Memasukkan nilai ke indeks " + nextEmpty });
+                steps.push({ arrState: [...arr], capState: capacity, ghostIdx: null, modifiedIdx: nextEmpty, code: baseCode, line: "4", msg: "Menambah jumlah elemen n." });
                 steps.push({ arrState: [...arr], capState: capacity, ghostIdx: null, modifiedIdx: nextEmpty, code: baseCode, line: "5", msg: "Selesai!" });
 
-                setComplexity('O(N) (Pencarian kosong)', 'O(1)');
+                setComplexity('O(1)', 'O(1)');
                 animEngine.loadSteps(steps);
             } else {
-                const idx = parseInt(idxRaw);
+                const idx = parseInt(idxRaw, 10);
                 if (isNaN(idx) || idx < 0 || idx >= capacity) {
                     showPopup('Index must be between 0 and ' + (capacity - 1) + '.');
                     return;
                 }
-
-                const updCode = `def setElemen(self, i, value):\n    # i = ${idx}, value = ${v}\n    self.items[i] = value\n    return`;
+                const updCode = `def set(self, i, value):\n    # i = ${idx}, value = ${v}\n    self.items[i] = value\n    return`;
 
                 if (isNaN(arr[idx])) {
-                    steps.push({ arrState: [...arr], capState: capacity, ghostIdx: idx, code: updCode, line: "1", msg: "Memanggil fungsi setElemen..." });
-                    steps.push({ arrState: [...arr], capState: capacity, ghostIdx: idx, code: updCode, line: "2", msg: "Menyiapkan parameter..." });
+                    steps.push({ arrState: [...arr], capState: capacity, ghostIdx: idx, code: updCode, line: "1-2", msg: "Menyiapkan set(" + idx + ", " + v + ")..." });
                     arr[idx] = v;
                     steps.push({ arrState: [...arr], capState: capacity, modifiedIdx: idx, code: updCode, line: "3", msg: "Memasukkan nilai ke indeks " + idx });
                     steps.push({ arrState: [...arr], capState: capacity, modifiedIdx: idx, code: updCode, line: "4", msg: "Selesai!" });
                 } else {
-                    steps.push({ arrState: [...arr], capState: capacity, modifiedIdx: idx, code: updCode, line: "1", msg: "Memanggil fungsi setElemen (Overwrite)..." });
-                    steps.push({ arrState: [...arr], capState: capacity, modifiedIdx: idx, code: updCode, line: "2", msg: "Menyiapkan parameter..." });
                     const old = arr[idx];
+                    steps.push({ arrState: [...arr], capState: capacity, modifiedIdx: idx, code: updCode, line: "1-2", msg: "Menyiapkan overwrite indeks " + idx });
                     arr[idx] = v;
                     steps.push({ arrState: [...arr], capState: capacity, modifiedIdx: idx, code: updCode, line: "3", msg: "Menimpa nilai lama (" + old + ") dengan " + v });
                     steps.push({ arrState: [...arr], capState: capacity, modifiedIdx: idx, code: updCode, line: "4", msg: "Selesai!" });
@@ -218,21 +363,17 @@
             document.getElementById('insIdx').value = '';
         }
 
-        // ── Update ────────────────────────────────────────────────────
         function doUpdate() {
-            const idx = parseInt(document.getElementById('updIdx').value);
+            const idx = parseInt(document.getElementById('updIdx').value, 10);
             const val = parseFloat(document.getElementById('updVal').value);
             if (isNaN(idx) || idx < 0 || idx >= capacity) { showPopup('Index must be between 0 and ' + (capacity - 1) + '.'); return; }
             if (isNaN(val)) { showPopup('Please enter a new value.'); return; }
 
-            const old = arr[idx];
-            const updCode = `def setElemen(self, i, value):\n    # i = ${idx}, value = ${val}\n    self.items[i] = value\n    return`;
-
-            let steps = [];
-            steps.push({ arrState: [...arr], capState: capacity, modifiedIdx: idx, code: updCode, line: "1", msg: "Memanggil fungsi setElemen..." });
-            steps.push({ arrState: [...arr], capState: capacity, modifiedIdx: idx, code: updCode, line: "2", msg: "Menerima parameter index & value." });
+            const updCode = `def set(self, i, value):\n    # i = ${idx}, value = ${val}\n    self.items[i] = value\n    return`;
+            const steps = [];
+            steps.push({ arrState: [...arr], capState: capacity, modifiedIdx: idx, code: updCode, line: "1-2", msg: "Menerima parameter index & value." });
             arr[idx] = val;
-            steps.push({ arrState: [...arr], capState: capacity, modifiedIdx: idx, code: updCode, line: "3", msg: "Mengubah isi array di index " + idx + "." });
+            steps.push({ arrState: [...arr], capState: capacity, modifiedIdx: idx, code: updCode, line: "3", msg: "Mengubah isi array di index " + idx + " menjadi " + val });
             steps.push({ arrState: [...arr], capState: capacity, modifiedIdx: idx, code: updCode, line: "4", msg: "Selesai!" });
 
             setComplexity('O(1)', 'O(1)');
@@ -242,9 +383,8 @@
             document.getElementById('updVal').value = '';
         }
 
-        // ── Delete ────────────────────────────────────────────────────
         function doDelete() {
-            const idx = parseInt(document.getElementById('delIdx').value);
+            const idx = parseInt(document.getElementById('delIdx').value, 10);
             if (isNaN(idx) || idx < 0 || idx >= capacity) { showPopup('Index must be between 0 and ' + (capacity - 1) + '.'); return; }
 
             const old = arr[idx];
@@ -253,20 +393,18 @@
             let N = arr.findIndex(x => isNaN(x));
             if (N === -1) N = capacity;
 
-            const delCode = `def delData(self, index):\n    x = self.items[index]\n    for i in range(index, self.N - 1):\n        self.items[i] = self.items[i+1]\n    self.items[self.N - 1] = None\n    self.N -= 1\n    return x`;
-
-            let steps = [];
+            const delCode = `def delete(self, index):\n    x = self.items[index]\n    for i in range(index, self.n - 1):\n        self.items[i] = self.items[i + 1]\n    self.items[self.n - 1] = None\n    self.n -= 1\n    return x`;
+            const steps = [];
             steps.push({ arrState: [...arr], capState: capacity, modifiedIdx: idx, code: delCode, line: "1-2", msg: "Menyimpan nilai yang akan dihapus x = " + old });
 
             for (let i = idx; i < N - 1; i++) {
                 arr[i] = arr[i + 1];
-                steps.push({ arrState: [...arr], capState: capacity, modifiedIdx: i, code: delCode, line: "3-4", msg: "Menggeser elemen dari indeks " + (i+1) + " ke " + i });
+                steps.push({ arrState: [...arr], capState: capacity, modifiedIdx: i, code: delCode, line: "3-4", msg: "Menggeser elemen dari indeks " + (i + 1) + " ke " + i });
             }
-            
+
             arr[N - 1] = NaN;
             steps.push({ arrState: [...arr], capState: capacity, ghostIdx: N - 1, code: delCode, line: "5", msg: "Mengosongkan slot elemen terakhir" });
-            
-            steps.push({ arrState: [...arr], capState: capacity, code: delCode, line: "6-7", msg: "Selesai mengembalikan x!" });
+            steps.push({ arrState: [...arr], capState: capacity, code: delCode, line: "6-7", msg: "Selesai mengembalikan x (" + old + ")!" });
 
             setComplexity('O(N)', 'O(1)');
             animEngine.loadSteps(steps);
@@ -274,53 +412,85 @@
             document.getElementById('delIdx').value = '';
         }
 
-        // ── Draw ──────────────────────────────────────────────────────
+        // ── Canvas Rendering ─────────────────────────────────────
         function draw() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
-            const nextEmpty = arr.findIndex(x => isNaN(x));
+            if (capacity <= 0) return;
+
+            const rootStyle = getComputedStyle(document.documentElement);
+            const colFilled = rootStyle.getPropertyValue('--canvas-filled').trim() || '#151a26';
+            const colEmpty = rootStyle.getPropertyValue('--canvas-empty').trim() || '#0e1218';
+            const colBorder = rootStyle.getPropertyValue('--canvas-border').trim() || '#64a8e0';
+            const colBorderEmpty = rootStyle.getPropertyValue('--canvas-border-empty').trim() || '#1a1e2a';
+            const colHighlight = rootStyle.getPropertyValue('--canvas-highlight').trim() || '#4ec9b0';
+            const colText = rootStyle.getPropertyValue('--canvas-text').trim() || '#e0e3eb';
+            const colTextEmpty = rootStyle.getPropertyValue('--canvas-text-empty').trim() || '#3e4558';
+
+            const filledCount = arr.filter(x => !isNaN(x)).length;
+            const isFull = filledCount === capacity;
+            const isEmpty = filledCount === 0;
+            const statusText = isEmpty ? `Empty Array (0 / ${capacity})` : isFull ? `Full Array (${filledCount} / ${capacity})` : `Used: ${filledCount} / ${capacity}`;
+
+            ctx.font = '600 11px Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const tagW = ctx.measureText(statusText).width + 18;
+            const tagX = (canvas.width - tagW) / 2;
+            const tagY = 8;
+            ctx.fillStyle = isEmpty ? 'rgba(255,255,255,0.04)' : isFull ? 'rgba(200,50,50,0.12)' : 'rgba(100,168,224,0.10)';
+            ctx.strokeStyle = isEmpty ? colBorderEmpty : isFull ? 'rgba(200,50,50,0.35)' : 'rgba(100,168,224,0.25)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(tagX, tagY, tagW, 18, 9);
+            else ctx.rect(tagX, tagY, tagW, 18);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = isEmpty ? colTextEmpty : isFull ? '#f87171' : colBorder;
+            ctx.fillText(statusText, canvas.width / 2, tagY + 9);
 
             for (let i = 0; i < capacity; i++) {
                 const x = START_X + i * CELL_W;
                 const y = START_Y;
-                const isEmpty = isNaN(arr[i]);
+                const slotEmpty = isNaN(arr[i]);
                 const isGhost = (i === ghostIdx);
                 const isModified = (i === modifiedIdx);
 
                 if (isGhost) {
                     ctx.setLineDash([5, 4]);
-                    ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--canvas-highlight');
+                    ctx.strokeStyle = colHighlight;
                     ctx.lineWidth = 2;
                     ctx.strokeRect(x, y, CELL_W, CELL_H);
                     ctx.setLineDash([]);
 
-                    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--canvas-highlight');
-                    ctx.font = '11px Arial';
+                    ctx.fillStyle = colHighlight;
+                    ctx.font = '11px Arial, sans-serif';
                     ctx.textAlign = 'center';
                     ctx.textBaseline = 'middle';
-                    ctx.fillText('← here', x + CELL_W / 2, y + CELL_H / 2);
+                    ctx.fillText('here', x + CELL_W / 2, y + CELL_H / 2);
                 } else {
-                    if (isModified && !isEmpty) {
-                        ctx.fillStyle = "#cca700"; // yellow/gold for modified
+                    if (isModified && !slotEmpty) {
+                        ctx.fillStyle = 'rgba(204, 167, 0, 0.25)';
                     } else {
-                        ctx.fillStyle = isEmpty ? getComputedStyle(document.documentElement).getPropertyValue('--canvas-empty') : getComputedStyle(document.documentElement).getPropertyValue('--canvas-filled');
+                        ctx.fillStyle = slotEmpty ? colEmpty : colFilled;
                     }
-
                     ctx.fillRect(x, y, CELL_W, CELL_H);
 
-                    ctx.strokeStyle = isEmpty ? getComputedStyle(document.documentElement).getPropertyValue('--canvas-filled') : getComputedStyle(document.documentElement).getPropertyValue('--canvas-border');
-                    ctx.lineWidth = isEmpty ? 1 : 1.5;
-                    ctx.setLineDash([]);
+                    ctx.strokeStyle = isModified ? '#cca700' : slotEmpty ? colBorderEmpty : colBorder;
+                    ctx.lineWidth = isModified ? 2 : slotEmpty ? 1 : 1.5;
+                    ctx.setLineDash(slotEmpty ? [4, 3] : []);
                     ctx.strokeRect(x, y, CELL_W, CELL_H);
+                    ctx.setLineDash([]);
 
-                    ctx.fillStyle = isEmpty ? getComputedStyle(document.documentElement).getPropertyValue('--canvas-text-empty') : getComputedStyle(document.documentElement).getPropertyValue('--canvas-text');
-                    ctx.font = isEmpty ? '12px Arial' : 'bold 15px Arial';
+                    ctx.fillStyle = slotEmpty ? colTextEmpty : colText;
+                    ctx.font = slotEmpty ? '11px Arial, sans-serif' : 'bold 15px monospace';
                     ctx.textAlign = 'center';
                     ctx.textBaseline = 'middle';
-                    ctx.fillText(isEmpty ? 'NaN' : arr[i], x + CELL_W / 2, y + CELL_H / 2);
+                    ctx.fillText(slotEmpty ? 'empty' : arr[i], x + CELL_W / 2, y + CELL_H / 2);
                 }
 
-                ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--text-muted');
-                ctx.font = '11px Arial';
+                ctx.fillStyle = slotEmpty ? colTextEmpty : colBorder;
+                ctx.font = '500 10.5px monospace';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'top';
                 ctx.fillText('[' + i + ']', x + CELL_W / 2, y + CELL_H + 8);
@@ -328,7 +498,8 @@
         }
 
         function resizeCanvas() {
-            canvas.width = START_X * 2 + capacity * CELL_W;
+            canvas.width = Math.max(320, START_X * 2 + capacity * CELL_W);
+            canvas.height = 126;
         }
 
         function setCode(t) {
@@ -341,10 +512,371 @@
             document.getElementById('badgeTime').textContent = 'Waktu: ' + time;
             document.getElementById('badgeSpace').textContent = 'Ruang: ' + space;
         }
-        function setMsg(t) { document.getElementById('msg').textContent = t; }
 
-        window.addEventListener('themeChanged', () => {
-            if (typeof draw === 'function') draw();
+        window.addEventListener('themeChanged', () => { if (typeof draw === 'function') draw(); });
+
+        // ── FixedArray Code Playground Configuration ─────────────
+        const PYTHON_CLASS_LOCKED = `class FixedArray:
+    def __init__(self, capacity):
+        self.capacity = capacity
+        self.items = [None] * capacity
+        self.n = 0
+
+    def add(self, x):
+        if self.n >= self.capacity:
+            return  # Array overflow
+        self.items[self.n] = x
+        self.n += 1
+
+    def set(self, index, x):
+        if index < 0 or index >= self.capacity:
+            return  # Out of bounds
+        self.items[index] = x
+        if index >= self.n:
+            self.n = index + 1
+
+    def get(self, index):
+        if index < 0 or index >= self.capacity:
+            return None
+        return self.items[index]
+
+    def delete(self, index):
+        if index < 0 or index >= self.n:
+            return None  # Invalid index
+        val = self.items[index]
+        for i in range(index, self.n - 1):
+            self.items[i] = self.items[i + 1]
+        self.items[self.n - 1] = None
+        self.n -= 1
+        return val`;
+
+        const JAVA_CLASS_LOCKED = `public class FixedArray {
+    private int capacity;
+    private Integer[] items;
+    private int n;
+
+    public FixedArray(int capacity) {
+        this.capacity = capacity;
+        this.items = new Integer[capacity];
+        this.n = 0;
+    }
+
+    public void add(int x) {
+        if (n >= capacity) {
+            return; // Array overflow
+        }
+        items[n++] = x;
+    }
+
+    public void set(int index, int x) {
+        if (index < 0 || index >= capacity) {
+            return; // Out of bounds
+        }
+        items[index] = x;
+        if (index >= n) n = index + 1;
+    }
+
+    public Integer get(int index) {
+        if (index < 0 || index >= capacity) return null;
+        return items[index];
+    }
+
+    public Integer delete(int index) {
+        if (index < 0 || index >= n) {
+            return null; // Invalid index
+        }
+        Integer val = items[index];
+        for (int i = index; i < n - 1; i++) {
+            items[i] = items[i + 1];
+        }
+        items[--n] = null;
+        return val;
+    }
+}`;
+
+        const JAVA_CLASS_INSTRUMENTED = `public class FixedArray {
+    private int capacity;
+    private Integer[] items;
+    private int n;
+
+    private static int __amLine() {
+        StackTraceElement[] st = Thread.currentThread().getStackTrace();
+        for (StackTraceElement e : st) {
+            if ("main".equals(e.getMethodName())) return e.getLineNumber();
+        }
+        return st.length > 3 ? st[3].getLineNumber() : -1;
+    }
+
+    private String __amSnap() {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < capacity; i++) {
+            if (i > 0) sb.append(",");
+            sb.append(items[i] == null ? "null" : items[i]);
+        }
+        return sb.toString();
+    }
+
+    public FixedArray(int capacity) {
+        this.capacity = capacity;
+        this.items = new Integer[capacity];
+        this.n = 0;
+        System.out.println("__AM__:" + __amLine() + ":INIT:" + capacity);
+    }
+
+    public void add(int x) {
+        int ln = __amLine();
+        if (n >= capacity) {
+            System.out.println("__AM__:" + ln + ":OVERFLOW:" + x + "|" + __amSnap());
+            return;
+        }
+        int idx = n;
+        items[n++] = x;
+        System.out.println("__AM__:" + ln + ":ADD:" + idx + "|" + x + "|" + __amSnap());
+    }
+
+    public void set(int index, int x) {
+        int ln = __amLine();
+        if (index < 0 || index >= capacity) {
+            System.out.println("__AM__:" + ln + ":OOB:" + index + "|" + __amSnap());
+            return;
+        }
+        items[index] = x;
+        if (index >= n) n = index + 1;
+        System.out.println("__AM__:" + ln + ":SET:" + index + "|" + x + "|" + __amSnap());
+    }
+
+    public Integer get(int index) {
+        if (index < 0 || index >= capacity) return null;
+        return items[index];
+    }
+
+    public Integer delete(int index) {
+        int ln = __amLine();
+        if (index < 0 || index >= n) {
+            System.out.println("__AM__:" + ln + ":OOB:" + index + "|" + __amSnap());
+            return null;
+        }
+        Integer val = items[index];
+        for (int i = index; i < n - 1; i++) {
+            items[i] = items[i + 1];
+        }
+        items[--n] = null;
+        System.out.println("__AM__:" + ln + ":DELETE:" + index + "|" + val + "|" + __amSnap());
+        return val;
+    }
+}`;
+
+        const PYTHON_BRIDGE = `
+# AlgoMotion Bridge
+try:
+    _am_orig_init   = FixedArray.__init__
+    _am_orig_add    = FixedArray.add
+    _am_orig_set    = FixedArray.set
+    _am_orig_delete = FixedArray.delete
+
+    def _am_init(self, capacity):
+        _am_orig_init(self, capacity)
+        _am_set_cap(capacity)
+
+    def _am_add(self, x):
+        if self.n >= self.capacity:
+            _am_record(list(self.items), -1, 'Array Overflow! add(' + str(x) + ') rejected', 'overflow')
+            return
+        idx = self.n
+        _am_orig_add(self, x)
+        _am_record(list(self.items), idx, 'add(' + str(x) + ') at index ' + str(idx), 'add')
+
+    def _am_set(self, index, x):
+        if index < 0 or index >= self.capacity:
+            _am_record(list(self.items), -1, 'Index out of bounds: ' + str(index), 'oob')
+            return
+        _am_orig_set(self, index, x)
+        _am_record(list(self.items), index, 'set(' + str(index) + ', ' + str(x) + ')', 'set')
+
+    def _am_delete(self, index):
+        if index < 0 or index >= self.n:
+            _am_record(list(self.items), -1, 'Invalid delete index: ' + str(index), 'del_oob')
+            return None
+        val = _am_orig_delete(self, index)
+        _am_record(list(self.items), index, 'delete(' + str(index) + ') returned ' + str(val), 'delete')
+        return val
+
+    FixedArray.__init__ = _am_init
+    FixedArray.add      = _am_add
+    FixedArray.set      = _am_set
+    FixedArray.delete   = _am_delete
+except NameError:
+    pass
+`;
+
+        function parseSnap(snapStr) {
+            if (!snapStr) return Array(capacity).fill(NaN);
+            return snapStr.split(',').map(v => v === 'null' ? NaN : parseFloat(v));
+        }
+
+        new AlgoPlayground({
+            className: 'FixedArray',
+            animEngine: animEngine,
+            pythonClassLocked: PYTHON_CLASS_LOCKED,
+            javaClassLocked: JAVA_CLASS_LOCKED,
+            javaClassInstrumented: JAVA_CLASS_INSTRUMENTED,
+            pythonBridge: PYTHON_BRIDGE,
+            pythonMethods: ['add', 'set', 'get', 'delete'],
+            noStepsMessage: 'No add(), set(), or delete() calls were detected.\nMake sure you create a FixedArray and call operations on it.',
+            guideHtml: {
+                python: 'Write operations in <code>main()</code> &bull; e.g. <code>a.add(10)</code>, <code>a.set(0, 99)</code>, <code>a.delete(1)</code>',
+                java: 'Write operations in <code>main()</code> &bull; e.g. <code>a.add(10);</code>, <code>a.set(0, 99);</code>, <code>a.delete(1);</code>'
+            },
+            getPythonMain: () => `a = FixedArray(6)\na.add(10)\na.add(20)\na.add(30)\na.set(1, 25)\na.delete(0)`,
+            getJavaMain: () => `FixedArray a = new FixedArray(6);\na.add(10);\na.add(20);\na.add(30);\na.set(1, 25);\na.delete(0);`,
+            classLineMap: {
+                python: {
+                    init:     [1, 2, 3, 4],
+                    add:      [6, 9, 10],
+                    overflow: [6, 7, 8],
+                    set:      [12, 15, 16, 17],
+                    oob:      [12, 13, 14],
+                    delete:   [24, 27, 28, 29, 30, 31],
+                    del_oob:  [24, 25, 26]
+                },
+                java: {
+                    init:     [5, 6, 7, 8],
+                    add:      [11, 15],
+                    overflow: [11, 12, 13],
+                    set:      [18, 22, 23],
+                    oob:      [18, 19, 20],
+                    delete:   [31, 35, 36, 37, 39],
+                    del_oob:  [31, 32, 33]
+                }
+            },
+            setupPythonBuiltins(ctx) {
+                Sk.builtins['_am_set_cap'] = new Sk.builtin.func((skCap) => {
+                    const cap = skCap && skCap.v !== undefined ? parseInt(skCap.v, 10) : capacity;
+                    if (cap > 0) {
+                        capacity = Math.min(100, Math.max(1, cap));
+                        arr = Array(capacity).fill(NaN);
+                        resizeCanvas();
+                    }
+                    if (ctx.initLine === null) ctx.initLine = ctx.currentLine;
+                    return Sk.builtin.none.none$;
+                });
+
+                Sk.builtins['_am_record'] = new Sk.builtin.func((skList, skModIdx, skMsg, skOp) => {
+                    const snap = [];
+                    if (skList && skList.v) {
+                        for (let i = 0; i < skList.v.length; i++) {
+                            const item = skList.v[i];
+                            const val = (item && item.v !== undefined && item !== Sk.builtin.none.none$) ? Number(item.v) : NaN;
+                            snap.push(val);
+                        }
+                    }
+                    const modIdx = (skModIdx && skModIdx.v !== undefined && parseInt(skModIdx.v, 10) >= 0)
+                        ? parseInt(skModIdx.v, 10) : null;
+                    const msg = skMsg && skMsg.v !== undefined ? String(skMsg.v) : String(skMsg);
+                    const op = skOp && skOp.v !== undefined ? String(skOp.v) : 'add';
+                    ctx.pushStep({
+                        arrState: snap,
+                        capState: capacity,
+                        modifiedIdx: modIdx,
+                        ghostIdx: null,
+                        code: '# ' + msg + '\n\n' + ctx.userMain,
+                        line: '',
+                        msg: msg,
+                        pgLine: { main: ctx.currentLine, locked: ctx.classLines[op] || null }
+                    });
+                    return Sk.builtin.none.none$;
+                });
+            },
+            createJavaRunState: () => ({}),
+            onJavaToken(op, payload, callerLine, ctx) {
+                if (op === 'INIT') {
+                    const cap = parseInt(payload, 10) || capacity;
+                    capacity = Math.min(100, Math.max(1, cap));
+                    arr = Array(capacity).fill(NaN);
+                    resizeCanvas();
+                    if (ctx.initLine === null) ctx.initLine = callerLine;
+                } else if (op === 'ADD') {
+                    const [idxStr, valStr, snapStr] = payload.split('|');
+                    const idx = parseInt(idxStr, 10);
+                    ctx.pushStep({
+                        arrState: parseSnap(snapStr),
+                        capState: capacity,
+                        modifiedIdx: idx,
+                        code: '// add(' + valStr + ')',
+                        line: '',
+                        msg: 'add(' + valStr + ') at index ' + idx,
+                        pgLine: { main: callerLine, locked: ctx.classLines.add }
+                    });
+                } else if (op === 'SET') {
+                    const [idxStr, valStr, snapStr] = payload.split('|');
+                    const idx = parseInt(idxStr, 10);
+                    ctx.pushStep({
+                        arrState: parseSnap(snapStr),
+                        capState: capacity,
+                        modifiedIdx: idx,
+                        code: '// set(' + idx + ', ' + valStr + ')',
+                        line: '',
+                        msg: 'set(' + idx + ', ' + valStr + ')',
+                        pgLine: { main: callerLine, locked: ctx.classLines.set }
+                    });
+                } else if (op === 'DELETE') {
+                    const [idxStr, valStr, snapStr] = payload.split('|');
+                    const idx = parseInt(idxStr, 10);
+                    ctx.pushStep({
+                        arrState: parseSnap(snapStr),
+                        capState: capacity,
+                        modifiedIdx: idx,
+                        code: '// delete(' + idx + ') returned ' + valStr,
+                        line: '',
+                        msg: 'delete(' + idx + ') returned ' + valStr,
+                        pgLine: { main: callerLine, locked: ctx.classLines.delete }
+                    });
+                } else if (op === 'OVERFLOW') {
+                    const [valStr, snapStr] = payload.split('|');
+                    ctx.pushStep({
+                        arrState: parseSnap(snapStr),
+                        capState: capacity,
+                        modifiedIdx: null,
+                        code: '// Array Overflow! add(' + valStr + ') rejected',
+                        line: '',
+                        msg: 'Array Overflow — array is full',
+                        pgLine: { main: callerLine, locked: ctx.classLines.overflow }
+                    });
+                } else if (op === 'OOB') {
+                    const [idxStr, snapStr] = payload.split('|');
+                    ctx.pushStep({
+                        arrState: parseSnap(snapStr),
+                        capState: capacity,
+                        modifiedIdx: null,
+                        code: '// Index out of bounds: ' + idxStr,
+                        line: '',
+                        msg: 'Index out of bounds: ' + idxStr,
+                        pgLine: { main: callerLine, locked: ctx.classLines.oob }
+                    });
+                }
+            },
+            onRunComplete(lang, ctx) {
+                if (ctx.steps.length > 0) {
+                    arr = [...ctx.steps[ctx.steps.length - 1].arrState];
+                } else {
+                    arr = Array(capacity).fill(NaN);
+                }
+            },
+            buildInitStep(lang, sourceLabel, ctx) {
+                return {
+                    arrState: Array(capacity).fill(NaN),
+                    capState: capacity,
+                    modifiedIdx: null,
+                    ghostIdx: null,
+                    code: lang === 'python' ? '# Playground started' : `// [${sourceLabel}] Initialized`,
+                    line: '',
+                    msg: `${sourceLabel}: initialized FixedArray(${capacity})`,
+                    pgLine: ctx.initLine !== null
+                        ? { main: ctx.initLine, locked: ctx.classLines.init || null }
+                        : null,
+                    consoleOut: ctx.steps.length === 0 ? ctx.consoleBuf : ''
+                };
+            }
         });
     </script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>

@@ -4,11 +4,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Linked List – DS Visualizer</title>
+    <link rel="icon" type="image/png" href="img/logo-removebg-preview.png">
+    <title>Doubly Linked List – DS Visualizer</title>
     <link rel="stylesheet" href="style.css" />
     <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
     <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/line-highlight/prism-line-highlight.min.css"
         rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+    <script src="https://skulpt.org/js/skulpt.min.js" type="text/javascript"></script>
+    <script src="https://skulpt.org/js/skulpt-stdlib.js" type="text/javascript"></script>
 </head>
 
 <body>
@@ -17,13 +21,53 @@
     <nav-bar></nav-bar>
     <h2>Doubly Linked List</h2>
 
-    <div class="tech-panel" style="margin-top: 20px;">
-        <strong>Deskripsi Teknis:</strong> Doubly Linked List adalah struktur data linear dinamis di mana setiap elemen (node) menyimpan sebuah nilai dan <b>dua</b> pointer referensi: satu menunjuk ke node sebelumnya (<code>prev</code>) dan satu menunjuk ke node berikutnya (<code>next</code>) di memori.
+    <!-- Collapsible Theory & Analogy Pills -->
+    <div class="info-toggle-row">
+        <button class="info-pill-btn" id="btnToggleTech" onclick="toggleInfoPanel('tech')">
+            <span class="info-badge tech">TECH</span> Deskripsi Teknis <span class="arrow" id="arrowTech">&#9662;</span>
+        </button>
+        <button class="info-pill-btn" id="btnToggleTip" onclick="toggleInfoPanel('tip')">
+            <span class="info-badge tip">TIP</span> Analogi Dunia Nyata <span class="arrow" id="arrowTip">&#9662;</span>
+        </button>
     </div>
-    
 
-    <div id="mainScreen">
-        <div class="controls">
+    <div class="info-expand-container">
+        <div id="techPanel" class="tech-panel collapsible-info" style="display:none;">
+            <strong>Deskripsi Teknis:</strong> Doubly Linked List adalah struktur data linear dinamis di mana setiap
+            elemen (node) menyimpan sebuah nilai dan <b>dua</b> pointer referensi: satu menunjuk ke node sebelumnya
+            (<code>prev</code>) dan satu menunjuk ke node berikutnya (<code>next</code>) di memori.
+        </div>
+        <div id="tipPanel" class="analogy-panel collapsible-info" style="display:none;">
+            <strong>Analogi Dunia Nyata:</strong> Doubly Linked List mirip dengan rantai besi. Setiap cincin rantai
+            (Node) terkait erat dengan cincin di depannya (Next Pointer) sekaligus cincin di belakangnya (Prev Pointer),
+            sehingga penelusuran bisa dilakukan maju maupun mundur.
+        </div>
+    </div>
+
+    <!-- Compact Mode Switcher -->
+    <div id="modeSwitchBar" class="mode-switch-bar" style="display:none;">
+        <button class="mode-switch-btn" id="btnModeUi" onclick="selectMode('ui')">UI Input</button>
+        <button class="mode-switch-btn" id="btnModeCode" onclick="selectMode('code')">Code Input</button>
+    </div>
+
+    <!-- STEP 1: Mode selection -->
+    <div id="modeScreen" class="mode-screen">
+        <h3>Choose input mode</h3>
+        <div class="mode-cards">
+            <div class="mode-card" onclick="selectMode('ui')">
+                <div class="mode-card-title">UI Input</div>
+                <div class="mode-card-desc">Use buttons to insert or delete bidirectional nodes step by step.</div>
+            </div>
+            <div class="mode-card" onclick="selectMode('code')">
+                <div class="mode-card-title">Code Input</div>
+                <div class="mode-card-desc">Write Python or Java code. AlgoMotion runs it and animates the result.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main visualization area -->
+    <div id="mainScreen" style="display:none">
+        <div class="controls" id="uiControls">
             <span class="ctrl-group">
                 <label>Insert</label>
                 <input id="insVal" type="number" placeholder="value" />
@@ -51,60 +95,112 @@
         </div>
 
         <div class="viz-row">
-            <div class="canvas-wrapper" style="overflow-x: auto; overflow-y: hidden; max-width: 100%; border: 1px solid var(--border-color, #334155); border-radius: 8px;">
-            <canvas id="c" height="110"></canvas>
-        </div>
-            <div class="code-panel">
-                <div class="code-label">// Python <engine-controls id="animControls"></engine-controls></div>
+            <div class="canvas-wrapper canvas-wide" id="canvasWrapper">
+                <canvas id="c" height="132" style="border: none; background: transparent; box-shadow: none;"></canvas>
+            </div>
+
+            <!-- UI Mode Code Panel -->
+            <div class="code-panel" id="uiCodePanel" style="display:none">
+                <div class="code-label">// Python</div>
                 <pre id="codePre"><code id="codeDisplay" class="language-python">No operations yet.</code></pre>
                 <div class="complexity-container" id="complexityBadges" style="display:none;">
                     <div class="badge badge-time" id="badgeTime">Waktu: O(1)</div>
                     <div class="badge badge-space" id="badgeSpace">Ruang: O(1)</div>
                 </div>
+                <div id="uiCodeFooter"
+                    style="padding: 8px 12px; border-top: 1px solid var(--panel-border); background: var(--panel-bg-soft); display: flex; justify-content: center;">
+                </div>
+            </div>
+
+            <!-- Code Playground Panel -->
+            <div class="playground-panel" id="playground" style="display:none">
+                <div class="pg-header">
+                    <div class="lang-tabs">
+                        <button class="lang-tab active" id="tabPython" onclick="switchLang('python')">Python</button>
+                        <button class="lang-tab" id="tabJava" onclick="switchLang('java')">Java</button>
+                    </div>
+
+                    <div class="pg-header-guide" id="pgHeaderGuide">
+                        <span class="guide-tag">Guide</span>
+                        <span class="guide-text">Write operations in <code>main()</code> &bull; e.g. <code>dl.insert_first(10)</code>, <code>dl.insert_last(20)</code></span>
+                    </div>
+
+                    <div class="pg-actions">
+                        <input type="file" id="pgFileInput" accept=".py,.java,.txt" style="display:none" onchange="handleFileUpload(event)">
+                        <button class="pg-btn-secondary" onclick="document.getElementById('pgFileInput').click()" title="Import code from .py or .java file">Upload</button>
+                        <button class="pg-btn-secondary" onclick="resetCode()">Reset</button>
+                        <button class="pg-btn-run" id="runBtn" onclick="runCode()">Run</button>
+                    </div>
+                </div>
+
+                <div class="pg-split">
+                    <div class="pg-pane">
+                        <div class="pg-pane-label locked">
+                            Class Definition
+                            <span class="lock-badge">read-only</span>
+                        </div>
+                        <div class="pg-locked-body" id="lockedPane">
+                            <div id="lockedEditorMount"></div>
+                        </div>
+                    </div>
+                    <div class="pg-pane">
+                        <div class="pg-pane-label editable" id="mainPaneLabel">main() — editable</div>
+                        <div class="pg-editable-body">
+                            <textarea id="codeEditor"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pg-running-label" id="runningLabel">
+                    <span>&#9654;</span> Sending to Java runtime...
+                </div>
+
+                <div class="pg-error-panel" id="errorPanel" style="display:none">
+                    <div class="pg-error-title" id="errorTitle">Error</div>
+                    <pre class="pg-error-body" id="errorBody"></pre>
+                </div>
+
+                <div class="pg-console-panel" id="consolePanel" style="display:none">
+                    <div class="pg-console-header">Console Output</div>
+                    <pre class="pg-console-body" id="consoleBody"></pre>
+                </div>
+
+                <div class="pg-anim-footer" id="pgAnimFooter">
+                    <engine-controls id="animControls"></engine-controls>
+                </div>
             </div>
         </div>
         <div id="msg" class="msg"></div>
-    
-        <div class="analogy-panel" style="margin-top: 20px;">
-        <strong>Analogi Dunia Nyata:</strong> Doubly Linked List mirip dengan rantai besi. Setiap cincin rantai (Node) terkait erat dengan cincin di depannya (Next Pointer) sekaligus cincin di belakangnya (Prev Pointer). Hal ini memungkinkan Anda menelusuri rantai dari depan ke belakang maupun sebaliknya dengan sama mudahnya.
-    </div>
     </div>
 
     <!-- POPUP -->
     <div class="popup-overlay" id="popupOverlay">
         <div class="popup-box">
-            <div class="popup-icon">[Warning]️</div>
+            <div class="popup-icon">[Warning]</div>
             <p id="popupMsg"></p>
             <button onclick="closePopup()">OK</button>
         </div>
     </div>
 
-
     <script>
-        // popup.js — shared error popup utility
-
         function showPopup(message) {
             document.getElementById('popupMsg').textContent = message;
             document.getElementById('popupOverlay').classList.add('show');
         }
-
         function closePopup() {
             document.getElementById('popupOverlay').classList.remove('show');
         }
-
-        // close on overlay click
         document.addEventListener('click', function (e) {
             if (e.target.id === 'popupOverlay') closePopup();
         });
-
     </script>
     <script src="engine.js"></script>
+    <script src="playground.js"></script>
 
     <script>
-
-        const NODE_W = 60, PTR_W = 25, NODE_H = 50; // Smaller node to fit prev and next ptrs
+        const NODE_W = 64, PTR_W = 28, NODE_H = 50, GAP = 28;
         const TOTAL_W = PTR_W + NODE_W + PTR_W;
-        const START_X = 20, NODE_Y = 35;
+        const START_X = 24, NODE_Y = 48;
 
         const canvas = document.getElementById('c');
         const ctx = canvas.getContext('2d');
@@ -113,12 +209,12 @@
 
         let head = null;
         let size = 0;
-        let activeNodeIdx = null; // untuk highlight warna kuning pada node tertentu
+        let activeNodeIdx = null;
+        let pgMode = 'ui';
 
-        // Fungsi bantuan untuk menduplikasi linked list agar state per langkah aman
         function cloneList(h) {
             if (!h) return null;
-            let newHead = new Node(h.value);
+            const newHead = new Node(h.value);
             let cur = newHead;
             let orig = h.next;
             while (orig) {
@@ -130,14 +226,30 @@
             return newHead;
         }
 
+        function arrayToList(arr) {
+            if (!arr || !arr.length) return null;
+            const h = new Node(arr[0]);
+            let cur = h;
+            for (let i = 1; i < arr.length; i++) {
+                cur.next = new Node(arr[i]);
+                cur.next.prev = cur;
+                cur = cur.next;
+            }
+            return h;
+        }
+
         const animEngine = new AnimEngine((step) => {
-            head = cloneList(step.headState);
-            size = step.sizeState;
+            if (step.listValues !== undefined) {
+                head = arrayToList(step.listValues);
+                size = step.listValues.length;
+            } else {
+                head = cloneList(step.headState);
+                size = step.sizeState || 0;
+            }
             activeNodeIdx = step.activeNodeIdx !== undefined ? step.activeNodeIdx : null;
             draw();
         });
 
-        // show/hide index input based on position select
         document.getElementById('insPos').addEventListener('change', function () {
             document.getElementById('insIdx').style.display = this.value === 'index' ? 'inline-block' : 'none';
         });
@@ -145,243 +257,234 @@
             document.getElementById('delIdx').style.display = this.value === 'index' ? 'inline-block' : 'none';
         });
 
+        // ── Mode selection & switching ───────────────────────────
+        function selectMode(mode) {
+            pgMode = mode;
+            document.getElementById('modeScreen').style.display = 'none';
+            document.getElementById('mainScreen').style.display = 'block';
+
+            const switchBar = document.getElementById('modeSwitchBar');
+            if (switchBar) switchBar.style.display = 'inline-flex';
+            document.getElementById('btnModeUi').classList.toggle('active', mode === 'ui');
+            document.getElementById('btnModeCode').classList.toggle('active', mode === 'code');
+
+            animEngine.stopAuto();
+            if (typeof pgHighlightLine === 'function') pgHighlightLine(null);
+
+            const ctrl = document.getElementById('animControls');
+            if (mode === 'ui') {
+                document.getElementById('playground').style.display = 'none';
+                document.getElementById('uiControls').style.display = 'flex';
+                document.getElementById('uiCodePanel').style.display = 'block';
+                if (ctrl) document.getElementById('uiCodeFooter').appendChild(ctrl);
+                draw();
+                setCode('# Doubly Linked List\nclass Node:\n    def __init__(self, val):\n        self.info = val\n        self.prev = None\n        self.next = None\n\nhead = None');
+            } else {
+                document.getElementById('uiControls').style.display = 'none';
+                document.getElementById('uiCodePanel').style.display = 'none';
+                document.getElementById('playground').style.display = 'block';
+                if (ctrl) document.getElementById('pgAnimFooter').appendChild(ctrl);
+                draw();
+                initPlaygroundEditor();
+            }
+        }
+
+        // ── List operations (UI mode) ────────────────────────────
         function resetList() {
             head = null;
             size = 0;
             activeNodeIdx = null;
             animEngine.loadSteps([
-                { headState: null, sizeState: 0, activeNodeIdx: null, code: '# Reset linked list\nfirst = None', line: "1-2", msg: "List has been reset." }
+                { headState: null, sizeState: 0, activeNodeIdx: null, code: '# Reset doubly linked list\nhead = None', line: "1-2", msg: "List has been reset." }
             ]);
         }
 
-        // ── Insert ────────────────────────────────────────────────────
         function doInsert() {
             const val = parseFloat(document.getElementById('insVal').value);
             const pos = document.getElementById('insPos').value;
             if (isNaN(val)) { showPopup('Please enter a value.'); return; }
 
             const node = new Node(val);
-            let steps = [];
+            const steps = [];
 
             if (pos === 'head') {
-                const baseCode = `def insertFirst(self, P):\n    # P = Node(${val})\n    if self.IsEmpty():\n        self.head = P\n    else:\n        P.next = self.head\n        self.head.prev = P\n        self.head = P\n    return`;
+                const baseCode = `def insert_first(self, P):\n    # P = Node(${val})\n    if self.head is None:\n        self.head = P\n    else:\n        P.next = self.head\n        self.head.prev = P\n        self.head = P\n    return`;
                 steps.push({ headState: cloneList(head), sizeState: size, code: baseCode, line: "1-2", msg: "Menyiapkan node baru P..." });
-
                 if (!head) {
                     head = node;
                     size++;
                     steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: 0, code: baseCode, line: "3-4", msg: "List kosong, head menunjuk ke P." });
                 } else {
                     node.next = head;
-                    steps.push({ headState: cloneList(node), sizeState: size + 1, activeNodeIdx: 0, code: baseCode, line: "6", msg: "P.next diarahkan ke head lama." });
-
                     head.prev = node;
-                    steps.push({ headState: cloneList(node), sizeState: size + 1, activeNodeIdx: 0, code: baseCode, line: "7", msg: "head.prev diarahkan ke P (bidirectional)." });
-
                     head = node;
                     size++;
-                    steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: 0, code: baseCode, line: "8", msg: "head dipindahkan ke P." });
+                    steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: 0, code: baseCode, line: "6-8", msg: "P.next = head, head.prev = P, head = P." });
                 }
                 steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: null, code: baseCode, line: "9", msg: "Selesai!" });
-
                 setComplexity('O(1)', 'O(1)');
                 animEngine.loadSteps(steps);
-
             } else if (pos === 'tail') {
-                const baseCode = `def insertLast(self, P):\n    # P = Node(${val})\n    if self.IsEmpty():\n        self.head = P\n    else:\n        last = self.head\n        while (last.next != None):\n            last = last.next\n        last.next = P\n        P.prev = last\n    return`;
-
+                const baseCode = `def insert_last(self, P):\n    # P = Node(${val})\n    if self.head is None:\n        self.head = P\n    else:\n        last = self.head\n        while last.next is not None:\n            last = last.next\n        last.next = P\n        P.prev = last\n    return`;
                 steps.push({ headState: cloneList(head), sizeState: size, code: baseCode, line: "1-2", msg: "Menyiapkan node baru P..." });
-
                 if (!head) {
-                    steps.push({ headState: cloneList(head), sizeState: size, code: baseCode, line: "3-4", msg: "Karena list kosong, head menunjuk ke P." });
                     head = node;
                     size++;
-                    steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: 0, code: baseCode, line: "4", msg: "Node P menjadi head." });
+                    steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: 0, code: baseCode, line: "3-4", msg: "List kosong, P menjadi head." });
                 } else {
-                    steps.push({ headState: cloneList(head), sizeState: size, code: baseCode, line: "6-8", msg: "Mencari node terakhir (looping sampai last.next == None)..." });
-                    let cur = head;
-                    let i = 0;
-                    while (cur.next) {
-                        cur = cur.next;
-                        i++;
-                    }
-                    steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: i, code: baseCode, line: "8", msg: "Node terakhir ditemukan!" });
-                    
+                    let cur = head, i = 0;
+                    while (cur.next) { cur = cur.next; i++; }
+                    steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: i, code: baseCode, line: "6-8", msg: "Node terakhir ditemukan!" });
                     cur.next = node;
-                    size++;
-                    steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: i + 1, code: baseCode, line: "9", msg: "last.next ditautkan ke P." });
-                    
                     node.prev = cur;
-                    steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: i + 1, code: baseCode, line: "10", msg: "P.prev ditautkan kembali ke last (bidirectional)." });
+                    size++;
+                    steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: i + 1, code: baseCode, line: "9-10", msg: "last.next = P dan P.prev = last (bidirectional)." });
                 }
                 steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: null, code: baseCode, line: "11", msg: "Selesai!" });
-
                 setComplexity('O(N)', 'O(1)');
                 animEngine.loadSteps(steps);
-
             } else {
-                const idx = parseInt(document.getElementById('insIdx').value);
+                const idx = parseInt(document.getElementById('insIdx').value, 10);
                 if (isNaN(idx) || idx < 0 || idx > size) {
                     showPopup('Index must be between 0 and ' + size + '.'); return;
                 }
-
-                const baseCode = `def insertAfter(self, prev, P):\n    # prev = node[${idx}-1], P = Node(${val})\n    P.next = prev.next\n    P.prev = prev\n    if prev.next != None:\n        prev.next.prev = P\n    prev.next = P\n    return`;
-                steps.push({ headState: cloneList(head), sizeState: size, code: baseCode, line: "1-2", msg: "Menyiapkan parameter node prev dan node P..." });
-
+                const baseCode = `def insert_at(self, idx, P):\n    # prev = node[${idx}-1], P = Node(${val})\n    P.next = prev.next\n    P.prev = prev\n    if prev.next is not None:\n        prev.next.prev = P\n    prev.next = P\n    return`;
+                steps.push({ headState: cloneList(head), sizeState: size, code: baseCode, line: "1-2", msg: "Menyiapkan penyisipan di indeks " + idx });
                 if (idx === 0) {
                     node.next = head;
                     if (head) head.prev = node;
                     head = node;
                     size++;
-                    steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: 0, code: baseCode, line: "1", msg: "Karena index 0, disisipkan di awal (insertFirst)." });
+                    steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: 0, code: baseCode, line: "1", msg: "Disisipkan di indeks 0." });
                 } else {
                     let cur = head;
                     for (let i = 0; i < idx - 1; i++) cur = cur.next;
-
-                    steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: idx - 1, code: baseCode, line: "2", msg: "Node prev (sebelumnya) ditemukan." });
-
+                    steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: idx - 1, code: baseCode, line: "2", msg: "Node prev ditemukan." });
                     node.next = cur.next;
-                    steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: idx, code: baseCode, line: "3", msg: "P.next diarahkan ke prev.next." });
-
                     node.prev = cur;
-                    steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: idx, code: baseCode, line: "4", msg: "P.prev diarahkan ke prev." });
-
-                    if (cur.next) {
-                        cur.next.prev = node;
-                        steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: idx, code: baseCode, line: "5-6", msg: "prev.next.prev diarahkan kembali ke P." });
-                    }
-
+                    if (cur.next) cur.next.prev = node;
                     cur.next = node;
                     size++;
-                    steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: idx, code: baseCode, line: "7", msg: "prev.next diarahkan ke P." });
+                    steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: idx, code: baseCode, line: "3-7", msg: "Menghubungkan pointer prev dan next secara dua arah." });
                 }
                 steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: null, code: baseCode, line: "8", msg: "Selesai!" });
-
-                setComplexity('O(N) traverse', 'O(1)');
+                setComplexity('O(N)', 'O(1)');
                 animEngine.loadSteps(steps);
             }
-
             document.getElementById('insVal').value = '';
             document.getElementById('insIdx').value = '';
         }
 
-        // ── Delete ────────────────────────────────────────────────────
         function doDelete() {
             const pos = document.getElementById('delPos').value;
             if (!head) { showPopup('List is empty!'); return; }
 
             let removed;
-            let steps = [];
+            const steps = [];
 
             if (pos === 'head') {
                 removed = head.value;
-                const baseCode = `def deleteFirst(self):\n    P = self.head\n    if (self.head.next == None):\n        self.head = None\n    else:\n        self.head = self.head.next\n        self.head.prev = None\n    P.next = None\n    return P\n\n# removed_val = ${removed}`;
-
-                steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: 0, code: baseCode, line: "2", msg: "Menyimpan referensi P = head." });
-
-                if (!head.next) {
-                    head = null;
-                    size--;
-                    steps.push({ headState: cloneList(head), sizeState: size, code: baseCode, line: "3-4", msg: "Hanya 1 elemen, head = None." });
-                } else {
-                    head = head.next;
-                    size--;
-                    steps.push({ headState: cloneList(head), sizeState: size, code: baseCode, line: "6", msg: "Memindahkan head ke elemen berikutnya." });
-                    
-                    head.prev = null;
-                    steps.push({ headState: cloneList(head), sizeState: size, code: baseCode, line: "7", msg: "head.prev di-set ke None." });
-                }
-                
-                steps.push({ headState: cloneList(head), sizeState: size, code: baseCode, line: "8-9", msg: "Memutuskan P.next dan mengembalikan nilai." });
-
+                const baseCode = `def delete_first(self):\n    P = self.head\n    self.head = self.head.next\n    if self.head is not None:\n        self.head.prev = None\n    return P.info\n\n# removed_val = ${removed}`;
+                steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: 0, code: baseCode, line: "2", msg: "Menyimpan P = head." });
+                head = head.next;
+                if (head) head.prev = null;
+                size--;
+                steps.push({ headState: cloneList(head), sizeState: size, code: baseCode, line: "3-5", msg: "Memindahkan head dan set head.prev = None." });
+                steps.push({ headState: cloneList(head), sizeState: size, code: baseCode, line: "6", msg: "Selesai menghapus " + removed });
                 setComplexity('O(1)', 'O(1)');
                 animEngine.loadSteps(steps);
-
             } else if (pos === 'tail') {
-                const baseCode = `def deleteLast(self):\n    if (self.head.next == None):\n        P = self.head\n        self.head = None\n    else:\n        last = self.head\n        while (last.next != None):\n            last = last.next\n        P = last\n        last.prev.next = None\n    P.prev = None\n    return P`;
-
-                steps.push({ headState: cloneList(head), sizeState: size, code: baseCode, line: "1", msg: "Memanggil deleteLast..." });
-
+                const baseCode = `def delete_last(self):\n    if self.head.next is None:\n        val = self.head.info\n        self.head = None\n    else:\n        last = self.head\n        while last.next is not None:\n            last = last.next\n        val = last.info\n        last.prev.next = None\n    return val`;
+                steps.push({ headState: cloneList(head), sizeState: size, code: baseCode, line: "1", msg: "Memanggil delete_last..." });
                 if (!head.next) {
                     removed = head.value;
                     head = null;
                     size--;
-                    steps.push({ headState: cloneList(head), sizeState: size, code: baseCode, line: "2-4", msg: "Hanya 1 elemen, langsung hapus." });
+                    steps.push({ headState: cloneList(head), sizeState: size, code: baseCode, line: "2-4", msg: "Hanya 1 elemen, list dikosongkan." });
                 } else {
-                    steps.push({ headState: cloneList(head), sizeState: size, code: baseCode, line: "6-8", msg: "Traverse mencari last..." });
-                    let cur = head;
-                    let i = 0;
-                    while (cur.next) {
-                        cur = cur.next;
-                        i++;
-                    }
+                    let cur = head, i = 0;
+                    while (cur.next) { cur = cur.next; i++; }
                     removed = cur.value;
-                    steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: i, code: baseCode, line: "9", msg: "P = last ditemukan." });
-
+                    steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: i, code: baseCode, line: "6-9", msg: "Node terakhir ditemukan (" + removed + ")." });
                     cur.prev.next = null;
                     size--;
                     steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: i - 1, code: baseCode, line: "10", msg: "last.prev.next diubah menjadi None." });
                 }
-
-                steps.push({ headState: cloneList(head), sizeState: size, code: baseCode + `\n\n# removed_val = ${removed}`, line: "11-12", msg: "Selesai!" });
-
+                steps.push({ headState: cloneList(head), sizeState: size, code: baseCode + `\n\n# removed_val = ${removed}`, line: "11", msg: "Selesai!" });
                 setComplexity('O(N)', 'O(1)');
                 animEngine.loadSteps(steps);
-
             } else {
-                const idx = parseInt(document.getElementById('delIdx').value);
+                const idx = parseInt(document.getElementById('delIdx').value, 10);
                 if (isNaN(idx) || idx < 0 || idx >= size) {
                     showPopup('Index must be between 0 and ' + (size - 1) + '.'); return;
                 }
-
-                const baseCode = `def deleteAfter(self, prev):\n    # prev = node[${idx}-1]\n    P = prev.next\n    prev.next = P.next\n    if P.next != None:\n        P.next.prev = prev\n    P.next = None\n    P.prev = None\n    return P`;
-
+                const baseCode = `def delete_at(self, idx):\n    # P = node[${idx}]\n    P.prev.next = P.next\n    if P.next is not None:\n        P.next.prev = P.prev\n    return P.info`;
                 if (idx === 0) {
                     removed = head.value;
                     head = head.next;
                     if (head) head.prev = null;
                     size--;
-                    steps.push({ headState: cloneList(head), sizeState: size, code: baseCode, line: "1", msg: "Karena index 0, sama seperti deleteFirst." });
+                    steps.push({ headState: cloneList(head), sizeState: size, code: baseCode, line: "1", msg: "Indeks 0 dihapus." });
                 } else {
                     let cur = head;
-                    for (let i = 0; i < idx - 1; i++) cur = cur.next;
-
-                    removed = cur.next.value;
-                    steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: idx - 1, code: baseCode, line: "2", msg: "Node prev ditemukan." });
-
-                    let pNode = cur.next;
-                    steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: idx, code: baseCode, line: "3", msg: "Node P yang akan dihapus ditarget." });
-
-                    cur.next = pNode.next;
+                    for (let i = 0; i < idx; i++) cur = cur.next;
+                    removed = cur.value;
+                    steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: idx, code: baseCode, line: "2", msg: "Menargetkan node P (" + removed + ")." });
+                    cur.prev.next = cur.next;
+                    if (cur.next) cur.next.prev = cur.prev;
                     size--;
-                    steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: idx - 1, code: baseCode, line: "4", msg: "prev.next diloncati melangkahi P." });
-
-                    if (pNode.next) {
-                        pNode.next.prev = cur;
-                        steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: idx - 1, code: baseCode, line: "5-6", msg: "P.next.prev dihubungkan kembali ke prev." });
-                    }
+                    steps.push({ headState: cloneList(head), sizeState: size, activeNodeIdx: idx - 1, code: baseCode, line: "3-5", msg: "Menghubungkan P.prev dan P.next secara dua arah." });
                 }
-
-                steps.push({ headState: cloneList(head), sizeState: size, code: baseCode + `\n\n# removed_val = ${removed}`, line: "9", msg: "Selesai!" });
-
-                setComplexity('O(N) traverse', 'O(1)');
+                steps.push({ headState: cloneList(head), sizeState: size, code: baseCode + `\n\n# removed_val = ${removed}`, line: "6", msg: "Selesai!" });
+                setComplexity('O(N)', 'O(1)');
                 animEngine.loadSteps(steps);
-
                 document.getElementById('delIdx').value = '';
             }
         }
 
-        // ── Draw ──────────────────────────────────────────────────────
+        // ── Canvas Rendering (Bidirectional prev & next arrows) ──
         function draw() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
             resizeCanvas();
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const rootStyle = getComputedStyle(document.documentElement);
+            const colHead = rootStyle.getPropertyValue('--canvas-head').trim() || '#0d1a2e';
+            const colFilled = rootStyle.getPropertyValue('--canvas-filled').trim() || '#151a26';
+            const colEmpty = rootStyle.getPropertyValue('--canvas-empty').trim() || '#0e1218';
+            const colBorder = rootStyle.getPropertyValue('--canvas-border').trim() || '#64a8e0';
+            const colBorderEmpty = rootStyle.getPropertyValue('--canvas-border-empty').trim() || '#1a1e2a';
+            const colHighlight = rootStyle.getPropertyValue('--canvas-highlight').trim() || '#4ec9b0';
+            const colAccent = rootStyle.getPropertyValue('--canvas-accent').trim() || '#c586c0';
+            const colText = rootStyle.getPropertyValue('--canvas-text').trim() || '#e0e3eb';
+            const colTextEmpty = rootStyle.getPropertyValue('--canvas-text-empty').trim() || '#3e4558';
+            const colMuted = rootStyle.getPropertyValue('--text-muted').trim() || '#8b949e';
+
+            const isEmpty = !head;
+            const statusText = isEmpty ? 'Empty Doubly List (head = None)' : `Nodes: ${size} (prev ↔ next)`;
+            ctx.font = '600 11px Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const tagW = ctx.measureText(statusText).width + 18;
+            const tagX = (canvas.width - tagW) / 2;
+            const tagY = 8;
+            ctx.fillStyle = isEmpty ? 'rgba(255,255,255,0.04)' : 'rgba(100,168,224,0.10)';
+            ctx.strokeStyle = isEmpty ? colBorderEmpty : 'rgba(100,168,224,0.25)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(tagX, tagY, tagW, 18, 9);
+            else ctx.rect(tagX, tagY, tagW, 18);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = isEmpty ? colTextEmpty : colBorder;
+            ctx.fillText(statusText, canvas.width / 2, tagY + 9);
 
             if (!head) {
-                ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--canvas-text-empty');
-                ctx.font = '13px Arial';
-                ctx.textAlign = 'left';
+                ctx.fillStyle = colTextEmpty;
+                ctx.font = '13px Arial, sans-serif';
+                ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText('List is empty', START_X, NODE_Y + NODE_H / 2);
+                ctx.fillText('List is empty (head -> NULL)', canvas.width / 2, NODE_Y + NODE_H / 2);
                 return;
             }
 
@@ -389,122 +492,117 @@
             let i = 0;
 
             while (node !== null) {
-                const x = START_X + i * (TOTAL_W + 4);
+                const x = START_X + i * (TOTAL_W + GAP);
                 const isHead = (i === 0);
                 const isTail = (node.next === null);
+                const isActive = (i === activeNodeIdx);
 
                 // PREV pointer box
                 const prevPtrX = x;
-                ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--canvas-empty');
+                ctx.fillStyle = colEmpty;
                 ctx.fillRect(prevPtrX, NODE_Y, PTR_W, NODE_H);
-                ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--canvas-text-empty');
+                ctx.strokeStyle = colTextEmpty;
                 ctx.lineWidth = 1;
                 ctx.strokeRect(prevPtrX, NODE_Y, PTR_W, NODE_H);
 
                 if (node.prev !== null) {
-                    const midY = NODE_Y + NODE_H / 2 + 8; // Offset down for backward arrow
+                    const midY = NODE_Y + NODE_H / 2 + 9;
                     ctx.strokeStyle = '#e07a5f';
-                    ctx.lineWidth = 2;
-                    ctx.beginPath(); 
-                    ctx.moveTo(prevPtrX, midY); 
-                    ctx.lineTo(prevPtrX - 22, midY); // Draw left
+                    ctx.lineWidth = 1.6;
+                    ctx.beginPath();
+                    ctx.moveTo(prevPtrX, midY);
+                    ctx.lineTo(prevPtrX - GAP + 6, midY);
                     ctx.stroke();
 
-                    // arrowhead pointing left
                     ctx.fillStyle = '#e07a5f';
                     ctx.beginPath();
-                    ctx.moveTo(prevPtrX - 22, midY);
-                    ctx.lineTo(prevPtrX - 16, midY - 4);
-                    ctx.lineTo(prevPtrX - 16, midY + 4);
+                    ctx.moveTo(prevPtrX - GAP, midY);
+                    ctx.lineTo(prevPtrX - GAP + 6, midY - 4);
+                    ctx.lineTo(prevPtrX - GAP + 6, midY + 4);
                     ctx.fill();
                 } else {
-                    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--canvas-text-empty');
-                    ctx.font = '8px Arial';
+                    ctx.fillStyle = colTextEmpty;
+                    ctx.font = '8.5px monospace';
                     ctx.textAlign = 'center';
                     ctx.textBaseline = 'middle';
                     ctx.fillText('NULL', prevPtrX + PTR_W / 2, NODE_Y + NODE_H / 2);
                 }
 
-                // value box
+                // VALUE box
                 const valX = x + PTR_W;
-                if (i === activeNodeIdx) {
-                    ctx.fillStyle = "#cca700"; // gold highlight
-                } else {
-                    ctx.fillStyle = isHead ? '#e3f2fd' : getComputedStyle(document.documentElement).getPropertyValue('--canvas-filled');
-                }
-
+                ctx.fillStyle = isActive ? 'rgba(204, 167, 0, 0.28)' : isHead ? colHead : colFilled;
                 ctx.fillRect(valX, NODE_Y, NODE_W, NODE_H);
-                ctx.strokeStyle = isHead && i !== activeNodeIdx ? '#1976d2' : getComputedStyle(document.documentElement).getPropertyValue('--canvas-border');
-                ctx.lineWidth = isHead ? 2 : 1.5;
+                ctx.strokeStyle = isActive ? '#cca700' : isHead ? colHighlight : isTail ? colAccent : colBorder;
+                ctx.lineWidth = (isActive || isHead || isTail) ? 2 : 1.5;
                 ctx.strokeRect(valX, NODE_Y, NODE_W, NODE_H);
 
-                ctx.fillStyle = (i === activeNodeIdx) ? '#ffffff' : getComputedStyle(document.documentElement).getPropertyValue('--canvas-text');
-                if (isHead && i !== activeNodeIdx) ctx.fillStyle = '#000000';
-
-                ctx.font = 'bold 15px Arial';
+                ctx.fillStyle = colText;
+                ctx.font = 'bold 15px monospace';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(node.value, valX + NODE_W / 2, NODE_Y + NODE_H / 2);
 
                 // NEXT pointer box
                 const nextPtrX = valX + NODE_W;
-                ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--canvas-empty');
+                ctx.fillStyle = colEmpty;
                 ctx.fillRect(nextPtrX, NODE_Y, PTR_W, NODE_H);
-                ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--canvas-text-empty');
+                ctx.strokeStyle = colTextEmpty;
                 ctx.lineWidth = 1;
                 ctx.strokeRect(nextPtrX, NODE_Y, PTR_W, NODE_H);
 
                 if (node.next !== null) {
                     const aS = nextPtrX + PTR_W;
-                    const aE = aS + 22;
-                    const midY = NODE_Y + NODE_H / 2 - 8; // Offset up for forward arrow
-                    ctx.strokeStyle = '#555';
-                    ctx.lineWidth = 2;
-                    ctx.beginPath(); ctx.moveTo(aS, midY); ctx.lineTo(aE, midY); ctx.stroke();
-                    
-                    // arrowhead pointing right
-                    ctx.fillStyle = '#555';
+                    const aE = aS + GAP;
+                    const midY = NODE_Y + NODE_H / 2 - 9;
+                    ctx.strokeStyle = colBorder;
+                    ctx.lineWidth = 1.6;
+                    ctx.beginPath(); ctx.moveTo(aS, midY); ctx.lineTo(aE - 6, midY); ctx.stroke();
+
+                    ctx.fillStyle = colBorder;
                     ctx.beginPath();
                     ctx.moveTo(aE, midY);
                     ctx.lineTo(aE - 6, midY - 4);
                     ctx.lineTo(aE - 6, midY + 4);
                     ctx.fill();
                 } else {
-                    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--canvas-text-empty');
-                    ctx.font = '8px Arial';
+                    ctx.fillStyle = colTextEmpty;
+                    ctx.font = '8.5px monospace';
                     ctx.textAlign = 'center';
                     ctx.textBaseline = 'middle';
                     ctx.fillText('NULL', nextPtrX + PTR_W / 2, NODE_Y + NODE_H / 2);
                 }
 
-                // index label below
-                ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--text-muted');
-                ctx.font = '11px Arial';
+                // Index label centered under value box
+                const centerX = valX + NODE_W / 2;
+                ctx.fillStyle = colMuted;
+                ctx.font = '500 10.5px monospace';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'top';
-                ctx.fillText('[' + i + ']', x + NODE_W / 2, NODE_Y + NODE_H + 6);
+                ctx.fillText('[' + i + ']', centerX, NODE_Y + NODE_H + 7);
 
-                // HEAD / TAIL label above
-                ctx.font = 'bold 11px Arial';
+                // FIRST / LAST label above value box
+                ctx.font = 'bold 10.5px Arial, sans-serif';
                 ctx.textBaseline = 'bottom';
                 if (isHead && isTail) {
-                    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--text-muted');
-                    ctx.fillText('FIRST & LAST', x + NODE_W / 2, NODE_Y - 4);
+                    ctx.fillStyle = colMuted;
+                    ctx.fillText('FIRST & LAST', centerX, NODE_Y - 5);
                 } else if (isHead) {
-                    ctx.fillStyle = '#1976d2';
-                    ctx.fillText('FIRST', x + NODE_W / 2, NODE_Y - 4);
+                    ctx.fillStyle = colHighlight;
+                    ctx.fillText('FIRST', centerX, NODE_Y - 5);
                 } else if (isTail) {
-                    ctx.fillStyle = '#555';
-                    ctx.fillText('LAST', x + NODE_W / 2, NODE_Y - 4);
+                    ctx.fillStyle = colAccent;
+                    ctx.fillText('LAST', centerX, NODE_Y - 5);
                 }
 
                 node = node.next;
                 i++;
             }
         }
+
         function resizeCanvas() {
             const nodes = size === 0 ? 1 : size;
-            canvas.width = START_X * 2 + nodes * (TOTAL_W + 4) + 20;
+            canvas.width = Math.max(320, START_X * 2 + nodes * (TOTAL_W + GAP) - GAP + 16);
+            canvas.height = 132;
         }
 
         function setCode(t) {
@@ -517,14 +615,505 @@
             document.getElementById('badgeTime').textContent = 'Waktu: ' + time;
             document.getElementById('badgeSpace').textContent = 'Ruang: ' + space;
         }
-        function setMsg(t) { document.getElementById('msg').textContent = t; }
 
-        // initial draw
-        draw();
-        setCode('# Doubly Linked List\nclass Node:\n    def __init__(self, val):\n        self.info = val\n        self.next = None\n        self.prev = None\n\nhead = None');
+        window.addEventListener('themeChanged', () => { if (typeof draw === 'function') draw(); });
 
-        window.addEventListener('themeChanged', () => {
-            if (typeof draw === 'function') draw();
+        // ── DoublyLinkedList Code Playground Configuration ───────
+        const PYTHON_CLASS_LOCKED = `class Node:
+    def __init__(self, val):
+        self.info = val
+        self.prev = None
+        self.next = None
+
+class DoublyLinkedList:
+    def __init__(self):
+        self.head = None
+
+    def insert_first(self, x):
+        node = Node(x)
+        if self.head is not None:
+            node.next = self.head
+            self.head.prev = node
+        self.head = node
+
+    def insert_last(self, x):
+        node = Node(x)
+        if self.head is None:
+            self.head = node
+            return
+        cur = self.head
+        while cur.next is not None:
+            cur = cur.next
+        cur.next = node
+        node.prev = cur
+
+    def insert_at(self, idx, x):
+        if idx <= 0 or self.head is None:
+            self.insert_first(x)
+            return
+        cur = self.head
+        for _ in range(idx - 1):
+            if cur.next is None:
+                break
+            cur = cur.next
+        node = Node(x)
+        node.next = cur.next
+        node.prev = cur
+        if cur.next is not None:
+            cur.next.prev = node
+        cur.next = node
+
+    def delete_first(self):
+        if self.head is None:
+            return None
+        val = self.head.info
+        self.head = self.head.next
+        if self.head is not None:
+            self.head.prev = None
+        return val
+
+    def delete_last(self):
+        if self.head is None:
+            return None
+        if self.head.next is None:
+            val = self.head.info
+            self.head = None
+            return val
+        cur = self.head
+        while cur.next is not None:
+            cur = cur.next
+        val = cur.info
+        cur.prev.next = None
+        return val
+
+    def delete_at(self, idx):
+        if self.head is None or idx < 0:
+            return None
+        if idx == 0:
+            return self.delete_first()
+        cur = self.head
+        for _ in range(idx):
+            if cur is None:
+                return None
+            cur = cur.next
+        if cur is None:
+            return None
+        cur.prev.next = cur.next
+        if cur.next is not None:
+            cur.next.prev = cur.prev
+        return cur.info`;
+
+        const JAVA_CLASS_LOCKED = `public class DoublyLinkedList {
+    private static class Node {
+        int info;
+        Node prev, next;
+        Node(int val) { this.info = val; }
+    }
+
+    private Node head;
+
+    public DoublyLinkedList() {
+        this.head = null;
+    }
+
+    public void insertFirst(int x) {
+        Node node = new Node(x);
+        if (head != null) { node.next = head; head.prev = node; }
+        head = node;
+    }
+
+    public void insertLast(int x) {
+        Node node = new Node(x);
+        if (head == null) { head = node; return; }
+        Node cur = head;
+        while (cur.next != null) cur = cur.next;
+        cur.next = node;
+        node.prev = cur;
+    }
+
+    public void insertAt(int idx, int x) {
+        if (idx <= 0 || head == null) { insertFirst(x); return; }
+        Node cur = head;
+        for (int i = 0; i < idx - 1 && cur.next != null; i++) cur = cur.next;
+        Node node = new Node(x);
+        node.next = cur.next;
+        node.prev = cur;
+        if (cur.next != null) cur.next.prev = node;
+        cur.next = node;
+    }
+
+    public int deleteFirst() {
+        if (head == null) return -1;
+        int val = head.info;
+        head = head.next;
+        if (head != null) head.prev = null;
+        return val;
+    }
+
+    public int deleteLast() {
+        if (head == null) return -1;
+        if (head.next == null) { int val = head.info; head = null; return val; }
+        Node cur = head;
+        while (cur.next != null) cur = cur.next;
+        int val = cur.info;
+        cur.prev.next = null;
+        return val;
+    }
+
+    public int deleteAt(int idx) {
+        if (head == null || idx < 0) return -1;
+        if (idx == 0) return deleteFirst();
+        Node cur = head;
+        for (int i = 0; i < idx && cur != null; i++) cur = cur.next;
+        if (cur == null) return -1;
+        cur.prev.next = cur.next;
+        if (cur.next != null) cur.next.prev = cur.prev;
+        return cur.info;
+    }
+}`;
+
+        const JAVA_CLASS_INSTRUMENTED = `public class DoublyLinkedList {
+    private static class Node {
+        int info;
+        Node prev, next;
+        Node(int val) { this.info = val; }
+    }
+
+    private Node head;
+
+    private static int __amLine() {
+        StackTraceElement[] st = Thread.currentThread().getStackTrace();
+        for (StackTraceElement e : st) {
+            if ("main".equals(e.getMethodName())) return e.getLineNumber();
+        }
+        return st.length > 3 ? st[3].getLineNumber() : -1;
+    }
+
+    private String __amSnap() {
+        StringBuilder sb = new StringBuilder();
+        Node cur = head;
+        while (cur != null) {
+            if (sb.length() > 0) sb.append(",");
+            sb.append(cur.info);
+            cur = cur.next;
+        }
+        return sb.toString();
+    }
+
+    public DoublyLinkedList() {
+        this.head = null;
+        System.out.println("__AM__:" + __amLine() + ":INIT:");
+    }
+
+    private void _insertFirstRaw(int x) {
+        Node node = new Node(x);
+        if (head != null) { node.next = head; head.prev = node; }
+        head = node;
+    }
+
+    public void insertFirst(int x) {
+        int ln = __amLine();
+        _insertFirstRaw(x);
+        System.out.println("__AM__:" + ln + ":INSERT_FIRST:" + x + "|0|" + __amSnap());
+    }
+
+    public void insertLast(int x) {
+        int ln = __amLine();
+        Node node = new Node(x);
+        int pos = 0;
+        if (head == null) {
+            head = node;
+        } else {
+            Node cur = head;
+            while (cur.next != null) { cur = cur.next; pos++; }
+            cur.next = node;
+            node.prev = cur;
+            pos++;
+        }
+        System.out.println("__AM__:" + ln + ":INSERT_LAST:" + x + "|" + pos + "|" + __amSnap());
+    }
+
+    public void insertAt(int idx, int x) {
+        int ln = __amLine();
+        int pos = 0;
+        if (idx <= 0 || head == null) {
+            _insertFirstRaw(x);
+        } else {
+            Node cur = head;
+            for (int i = 0; i < idx - 1 && cur.next != null; i++) { cur = cur.next; pos++; }
+            Node node = new Node(x);
+            node.next = cur.next;
+            node.prev = cur;
+            if (cur.next != null) cur.next.prev = node;
+            cur.next = node;
+            pos++;
+        }
+        System.out.println("__AM__:" + ln + ":INSERT_AT:" + idx + "," + x + "|" + pos + "|" + __amSnap());
+    }
+
+    private int _deleteFirstRaw() {
+        if (head == null) return -1;
+        int val = head.info;
+        head = head.next;
+        if (head != null) head.prev = null;
+        return val;
+    }
+
+    public int deleteFirst() {
+        int ln = __amLine();
+        if (head == null) {
+            System.out.println("__AM__:" + ln + ":EMPTY:deleteFirst()");
+            return -1;
+        }
+        int val = _deleteFirstRaw();
+        System.out.println("__AM__:" + ln + ":DELETE_FIRST:" + val + "|-1|" + __amSnap());
+        return val;
+    }
+
+    public int deleteLast() {
+        int ln = __amLine();
+        if (head == null) {
+            System.out.println("__AM__:" + ln + ":EMPTY:deleteLast()");
+            return -1;
+        }
+        int val;
+        if (head.next == null) {
+            val = head.info;
+            head = null;
+        } else {
+            Node cur = head;
+            while (cur.next != null) cur = cur.next;
+            val = cur.info;
+            cur.prev.next = null;
+        }
+        System.out.println("__AM__:" + ln + ":DELETE_LAST:" + val + "|-1|" + __amSnap());
+        return val;
+    }
+
+    public int deleteAt(int idx) {
+        int ln = __amLine();
+        if (head == null || idx < 0) {
+            System.out.println("__AM__:" + ln + ":EMPTY:deleteAt(" + idx + ")");
+            return -1;
+        }
+        int val;
+        if (idx == 0) {
+            val = _deleteFirstRaw();
+        } else {
+            Node cur = head;
+            for (int i = 0; i < idx && cur != null; i++) cur = cur.next;
+            if (cur == null) {
+                System.out.println("__AM__:" + ln + ":EMPTY:deleteAt(" + idx + ")");
+                return -1;
+            }
+            val = cur.info;
+            cur.prev.next = cur.next;
+            if (cur.next != null) cur.next.prev = cur.prev;
+        }
+        System.out.println("__AM__:" + ln + ":DELETE_AT:" + idx + "," + val + "|-1|" + __amSnap());
+        return val;
+    }
+}`;
+
+        const PYTHON_BRIDGE = `
+# AlgoMotion Bridge
+try:
+    _am_orig_init = DoublyLinkedList.__init__
+    _am_orig_if   = DoublyLinkedList.insert_first
+    _am_orig_il   = DoublyLinkedList.insert_last
+    _am_orig_ia   = DoublyLinkedList.insert_at
+    _am_orig_df   = DoublyLinkedList.delete_first
+    _am_orig_dl   = DoublyLinkedList.delete_last
+    _am_orig_da   = DoublyLinkedList.delete_at
+    _am_nested    = [False]
+
+    def _am_snap(self):
+        res = []
+        cur = self.head
+        while cur is not None:
+            res.append(cur.info)
+            cur = cur.next
+        return res
+
+    def _am_init(self):
+        _am_orig_init(self)
+        _am_init_mark()
+
+    def _am_if(self, x):
+        _am_orig_if(self, x)
+        if not _am_nested[0]:
+            _am_record(_am_snap(self), 0, 'insert_first(' + str(x) + ')', 'insert_first')
+
+    def _am_il(self, x):
+        _am_orig_il(self, x)
+        snap = _am_snap(self)
+        _am_record(snap, len(snap) - 1, 'insert_last(' + str(x) + ')', 'insert_last')
+
+    def _am_ia(self, idx, x):
+        _am_nested[0] = True
+        _am_orig_ia(self, idx, x)
+        _am_nested[0] = False
+        snap = _am_snap(self)
+        pos = max(0, min(idx, len(snap) - 1))
+        _am_record(snap, pos, 'insert_at(' + str(idx) + ', ' + str(x) + ')', 'insert_at')
+
+    def _am_df(self):
+        val = _am_orig_df(self)
+        if not _am_nested[0]:
+            _am_record(_am_snap(self), -1, 'delete_first() returned ' + str(val), 'delete_first')
+        return val
+
+    def _am_dl(self):
+        val = _am_orig_dl(self)
+        _am_record(_am_snap(self), -1, 'delete_last() returned ' + str(val), 'delete_last')
+        return val
+
+    def _am_da(self, idx):
+        _am_nested[0] = True
+        val = _am_orig_da(self, idx)
+        _am_nested[0] = False
+        _am_record(_am_snap(self), -1, 'delete_at(' + str(idx) + ') returned ' + str(val), 'delete_at')
+        return val
+
+    DoublyLinkedList.__init__     = _am_init
+    DoublyLinkedList.insert_first = _am_if
+    DoublyLinkedList.insert_last  = _am_il
+    DoublyLinkedList.insert_at    = _am_ia
+    DoublyLinkedList.delete_first = _am_df
+    DoublyLinkedList.delete_last  = _am_dl
+    DoublyLinkedList.delete_at    = _am_da
+except NameError:
+    pass
+`;
+
+        function parseListSnap(snapStr) {
+            if (!snapStr) return [];
+            return snapStr.split(',').filter(s => s !== '').map(v => parseFloat(v));
+        }
+
+        new AlgoPlayground({
+            className: 'DoublyLinkedList',
+            animEngine: animEngine,
+            pythonClassLocked: PYTHON_CLASS_LOCKED,
+            javaClassLocked: JAVA_CLASS_LOCKED,
+            javaClassInstrumented: JAVA_CLASS_INSTRUMENTED,
+            pythonBridge: PYTHON_BRIDGE,
+            pythonMethods: ['insert_first', 'insert_last', 'insert_at', 'delete_first', 'delete_last', 'delete_at'],
+            noStepsMessage: 'No list operations were detected.\nMake sure you create a DoublyLinkedList and call insert/delete methods on it.',
+            guideHtml: {
+                python: 'Write operations in <code>main()</code> &bull; e.g. <code>dl.insert_first(10)</code>, <code>dl.insert_last(20)</code>',
+                java: 'Write operations in <code>main()</code> &bull; e.g. <code>dl.insertFirst(10);</code>, <code>dl.insertLast(20);</code>'
+            },
+            getPythonMain: () => `dl = DoublyLinkedList()\ndl.insert_first(20)\ndl.insert_first(10)\ndl.insert_last(30)\ndl.insert_at(1, 15)\ndl.delete_at(2)`,
+            getJavaMain: () => `DoublyLinkedList dl = new DoublyLinkedList();\ndl.insertFirst(20);\ndl.insertFirst(10);\ndl.insertLast(30);\ndl.insertAt(1, 15);\ndl.deleteAt(2);`,
+            classLineMap: {
+                python: {
+                    init:         [7, 8],
+                    insert_first: [10, 11, 13, 14, 15],
+                    insert_last:  [17, 25, 26],
+                    insert_at:    [28, 37, 38, 39, 42],
+                    delete_first: [44, 47, 48, 50],
+                    delete_last:  [53, 63, 64],
+                    delete_at:    [67, 79, 81, 82]
+                },
+                java: {
+                    init:         [9, 10],
+                    insert_first: [13, 14, 15, 16],
+                    insert_last:  [19, 24, 25],
+                    insert_at:    [28, 32, 33, 34, 36],
+                    delete_first: [39, 41, 42, 43],
+                    delete_last:  [47, 52, 53],
+                    delete_at:    [57, 63, 64, 65]
+                }
+            },
+            setupPythonBuiltins(ctx) {
+                Sk.builtins['_am_init_mark'] = new Sk.builtin.func(() => {
+                    if (ctx.initLine === null) ctx.initLine = ctx.currentLine;
+                    return Sk.builtin.none.none$;
+                });
+                Sk.builtins['_am_record'] = new Sk.builtin.func((skList, skActive, skMsg, skOp) => {
+                    const arr = [];
+                    if (skList && skList.v) {
+                        for (let i = 0; i < skList.v.length; i++) {
+                            const item = skList.v[i];
+                            arr.push(item && item.v !== undefined ? item.v : null);
+                        }
+                    }
+                    const act = (skActive && skActive.v !== undefined && parseInt(skActive.v, 10) >= 0)
+                        ? parseInt(skActive.v, 10) : null;
+                    const msg = skMsg && skMsg.v !== undefined ? String(skMsg.v) : String(skMsg);
+                    const op = skOp && skOp.v !== undefined ? String(skOp.v) : 'insert_first';
+                    ctx.pushStep({
+                        listValues: arr,
+                        activeNodeIdx: act,
+                        code: '# ' + msg + '\n\n' + ctx.userMain,
+                        line: '',
+                        msg: msg,
+                        pgLine: { main: ctx.currentLine, locked: ctx.classLines[op] || null }
+                    });
+                    return Sk.builtin.none.none$;
+                });
+            },
+            createJavaRunState: () => ({}),
+            onJavaToken(op, payload, callerLine, ctx) {
+                if (op === 'INIT') {
+                    if (ctx.initLine === null) ctx.initLine = callerLine;
+                    return;
+                }
+                if (op === 'EMPTY') {
+                    const last = ctx.steps.length > 0 ? ctx.steps[ctx.steps.length - 1].listValues : [];
+                    ctx.pushStep({
+                        listValues: [...last],
+                        activeNodeIdx: null,
+                        code: '// ' + payload + ' — no node removed',
+                        line: '',
+                        msg: payload + ' — list empty or invalid index',
+                        pgLine: { main: callerLine, locked: ctx.classLines.delete_first }
+                    });
+                    return;
+                }
+                const [argStr, posStr, snapStr] = payload.split('|');
+                const arr = parseListSnap(snapStr);
+                const pos = parseInt(posStr, 10);
+                const activeIdx = (!isNaN(pos) && pos >= 0) ? pos : null;
+                const opKey = op.toLowerCase();
+                const labels = {
+                    insert_first: `insertFirst(${argStr})`,
+                    insert_last:  `insertLast(${argStr})`,
+                    insert_at:    `insertAt(${argStr})`,
+                    delete_first: `deleteFirst() returned ${argStr}`,
+                    delete_last:  `deleteLast() returned ${argStr}`,
+                    delete_at:    `deleteAt(${argStr.split(',')[0]}) returned ${argStr.split(',')[1]}`
+                };
+                const msg = labels[opKey] || op;
+                ctx.pushStep({
+                    listValues: arr,
+                    activeNodeIdx: activeIdx,
+                    code: '// ' + msg,
+                    line: '',
+                    msg: msg,
+                    pgLine: { main: callerLine, locked: ctx.classLines[opKey] || null }
+                });
+            },
+            onRunComplete(lang, ctx) {
+                const last = ctx.steps.length > 0 ? ctx.steps[ctx.steps.length - 1].listValues : [];
+                head = arrayToList(last);
+                size = last.length;
+                activeNodeIdx = null;
+            },
+            buildInitStep(lang, sourceLabel, ctx) {
+                return {
+                    listValues: [],
+                    activeNodeIdx: null,
+                    code: lang === 'python' ? '# Playground started' : `// [${sourceLabel}] Initialized`,
+                    line: '',
+                    msg: `${sourceLabel}: initialized DoublyLinkedList()`,
+                    pgLine: ctx.initLine !== null
+                        ? { main: ctx.initLine, locked: ctx.classLines.init || null }
+                        : null,
+                    consoleOut: ctx.steps.length === 0 ? ctx.consoleBuf : ''
+                };
+            }
         });
     </script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
@@ -534,4 +1123,3 @@
 </body>
 
 </html>
-

@@ -8,11 +8,13 @@
     <title>AVL Tree – DS Visualizer</title>
     <link rel="stylesheet" href="style.css" />
     <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/line-highlight/prism-line-highlight.min.css"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+    <script src="https://skulpt.org/js/skulpt.min.js" type="text/javascript"></script>
+    <script src="https://skulpt.org/js/skulpt-stdlib.js" type="text/javascript"></script>
     <style>
-        .viz-row {
-            flex-direction: column;
-            align-items: center;
-        }
+        .viz-row { flex-direction: column; align-items: center; }
     </style>
 </head>
 
@@ -22,28 +24,64 @@
     <nav-bar></nav-bar>
     <h2>AVL Tree (Self-Balancing BST)</h2>
 
-    <div class="tech-panel" style="margin-top: 20px;">
-        <strong>Deskripsi Teknis:</strong> AVL Tree adalah Binary Search Tree yang dapat menyeimbangkan dirinya sendiri (self-balancing). Pohon ini secara ketat menjaga keseimbangan strukturalnya untuk menjamin waktu operasi O(log N).
-        <hr style="border: 0; height: 1px; background: #334155; margin: 10px 0;">
-        <strong>Balance Factor (BF):</strong> Dihitung dengan rumus <code>Tinggi Anak Kiri - Tinggi Anak Kanan</code>. AVL Tree wajib memiliki BF di antara -1, 0, atau 1.<br>
-        <strong>Kondisi Rotasi Balancing:</strong> Jika BF > 1 atau BF < -1, pohon dianggap tidak seimbang dan memicu salah satu dari 4 rotasi:
-        <ul style="margin-top: 5px; margin-bottom: 0;">
-            <li><strong>LL (Left-Left):</strong> Beban lebih di kiri anak kiri &rarr; <em>Single Right Rotation</em></li>
-            <li><strong>RR (Right-Right):</strong> Beban lebih di kanan anak kanan &rarr; <em>Single Left Rotation</em></li>
-            <li><strong>LR (Left-Right):</strong> Beban lebih di kanan anak kiri &rarr; <em>Double Left-Right Rotation</em></li>
-            <li><strong>RL (Right-Left):</strong> Beban lebih di kiri anak kanan &rarr; <em>Double Right-Left Rotation</em></li>
-        </ul>
+    <!-- Collapsible Theory & Analogy Pills -->
+    <div class="info-toggle-row">
+        <button class="info-pill-btn" id="btnToggleTech" onclick="toggleInfoPanel('tech')">
+            <span class="info-badge tech">TECH</span> Deskripsi Teknis <span class="arrow" id="arrowTech">&#9662;</span>
+        </button>
+        <button class="info-pill-btn" id="btnToggleTip" onclick="toggleInfoPanel('tip')">
+            <span class="info-badge tip">TIP</span> Analogi Dunia Nyata <span class="arrow" id="arrowTip">&#9662;</span>
+        </button>
     </div>
-    
 
-    <div id="mainScreen">
-        <div class="controls">
+    <div class="info-expand-container">
+        <div id="techPanel" class="tech-panel collapsible-info" style="display:none;">
+            <strong>Deskripsi Teknis:</strong> AVL Tree adalah Binary Search Tree yang dapat menyeimbangkan dirinya
+            sendiri (self-balancing) untuk menjamin waktu operasi O(log N).
+            <hr style="border: 0; height: 1px; background: var(--panel-border); margin: 10px 0;">
+            <strong>Balance Factor (BF):</strong> <code>Tinggi Anak Kiri - Tinggi Anak Kanan</code> (wajib -1, 0, atau 1).<br>
+            <strong>4 Kondisi Rotasi:</strong>
+            <ul style="margin-top: 5px; margin-bottom: 0;">
+                <li><strong>LL:</strong> Single Right Rotation &bull; <strong>RR:</strong> Single Left Rotation</li>
+                <li><strong>LR:</strong> Left-Right Double Rotation &bull; <strong>RL:</strong> Right-Left Double Rotation</li>
+            </ul>
+        </div>
+        <div id="tipPanel" class="analogy-panel collapsible-info" style="display:none;">
+            <strong>Analogi Dunia Nyata:</strong> AVL Tree layaknya timbangan dacing. Setiap kali ada penambahan atau
+            pengurangan beban di satu sisi, timbangan segera melakukan rotasi agar selisih tinggi kiri dan kanan tidak
+            lebih dari 1.
+        </div>
+    </div>
+
+    <!-- Compact Mode Switcher -->
+    <div id="modeSwitchBar" class="mode-switch-bar" style="display:none;">
+        <button class="mode-switch-btn" id="btnModeUi" onclick="selectMode('ui')">UI Input</button>
+        <button class="mode-switch-btn" id="btnModeCode" onclick="selectMode('code')">Code Input</button>
+    </div>
+
+    <!-- STEP 1: Mode selection -->
+    <div id="modeScreen" class="mode-screen">
+        <h3>Choose input mode</h3>
+        <div class="mode-cards">
+            <div class="mode-card" onclick="selectMode('ui')">
+                <div class="mode-card-title">UI Input</div>
+                <div class="mode-card-desc">Insert or delete values and watch Balance Factors and LL/RR/LR/RL rotations.</div>
+            </div>
+            <div class="mode-card" onclick="selectMode('code')">
+                <div class="mode-card-title">Code Input</div>
+                <div class="mode-card-desc">Write Python or Java code. AlgoMotion runs it and animates the balanced tree.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main visualization area -->
+    <div id="mainScreen" style="display:none">
+        <div class="controls" id="uiControls">
             <span class="ctrl-group">
                 <label>Insert</label>
                 <input id="insVal" type="number" placeholder="value" />
                 <button onclick="doInsert()">Insert</button>
             </span>
-
             <span class="ctrl-group">
                 <label>Delete</label>
                 <input id="delVal" type="number" placeholder="value" />
@@ -55,49 +93,109 @@
         </div>
 
         <div class="viz-row">
-            <div class="canvas-wrapper" style="overflow: auto; max-width: 100%; max-height: 500px; border: 1px solid var(--border-color, #334155); border-radius: 8px;">
-            <canvas id="c" width="800" height="350"></canvas>
-        </div>
-            <div class="code-panel" style="width:100%; max-width:800px;">
+            <div class="canvas-wrapper canvas-tree" id="canvasWrapper">
+                <canvas id="c" width="800" height="320" style="border: none; background: transparent; box-shadow: none;"></canvas>
+            </div>
+
+            <!-- UI Mode Code Panel -->
+            <div class="code-panel" id="uiCodePanel" style="display:none; width:100%; max-width:880px;">
                 <div class="code-label">// Python - AVL Tree Balance Factors</div>
-                <pre><code id="codeDisplay" class="language-python">No operations yet.</code></pre>
+                <pre id="codePre"><code id="codeDisplay" class="language-python">No operations yet.</code></pre>
                 <div class="complexity-container" id="complexityBadges" style="display:none;">
-                    <div class="badge badge-time" id="badgeTime">Waktu: O(1)</div>
-                    <div class="badge badge-space" id="badgeSpace">Ruang: O(1)</div>
+                    <div class="badge badge-time" id="badgeTime">Waktu: O(log N)</div>
+                    <div class="badge badge-space" id="badgeSpace">Ruang: O(N)</div>
+                </div>
+                <div id="uiCodeFooter"
+                    style="padding: 8px 12px; border-top: 1px solid var(--panel-border); background: var(--panel-bg-soft); display: flex; justify-content: center;">
+                </div>
+            </div>
+
+            <!-- Code Playground Panel -->
+            <div class="playground-panel" id="playground" style="display:none; width:100%;">
+                <div class="pg-header">
+                    <div class="lang-tabs">
+                        <button class="lang-tab active" id="tabPython" onclick="switchLang('python')">Python</button>
+                        <button class="lang-tab" id="tabJava" onclick="switchLang('java')">Java</button>
+                    </div>
+
+                    <div class="pg-header-guide" id="pgHeaderGuide">
+                        <span class="guide-tag">Guide</span>
+                        <span class="guide-text">Write operations in <code>main()</code> &bull; e.g. <code>avl.insert(10)</code>, <code>avl.delete(20)</code></span>
+                    </div>
+
+                    <div class="pg-actions">
+                        <input type="file" id="pgFileInput" accept=".py,.java,.txt" style="display:none" onchange="handleFileUpload(event)">
+                        <button class="pg-btn-secondary" onclick="document.getElementById('pgFileInput').click()" title="Import code from .py or .java file">Upload</button>
+                        <button class="pg-btn-secondary" onclick="resetCode()">Reset</button>
+                        <button class="pg-btn-run" id="runBtn" onclick="runCode()">Run</button>
+                    </div>
+                </div>
+
+                <div class="pg-split">
+                    <div class="pg-pane">
+                        <div class="pg-pane-label locked">
+                            Class Definition
+                            <span class="lock-badge">read-only</span>
+                        </div>
+                        <div class="pg-locked-body" id="lockedPane">
+                            <div id="lockedEditorMount"></div>
+                        </div>
+                    </div>
+                    <div class="pg-pane">
+                        <div class="pg-pane-label editable" id="mainPaneLabel">main() — editable</div>
+                        <div class="pg-editable-body">
+                            <textarea id="codeEditor"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pg-running-label" id="runningLabel">
+                    <span>&#9654;</span> Sending to Java runtime...
+                </div>
+
+                <div class="pg-error-panel" id="errorPanel" style="display:none">
+                    <div class="pg-error-title" id="errorTitle">Error</div>
+                    <pre class="pg-error-body" id="errorBody"></pre>
+                </div>
+
+                <div class="pg-console-panel" id="consolePanel" style="display:none">
+                    <div class="pg-console-header">Console Output</div>
+                    <pre class="pg-console-body" id="consoleBody"></pre>
+                </div>
+
+                <div class="pg-anim-footer" id="pgAnimFooter">
+                    <engine-controls id="animControls"></engine-controls>
                 </div>
             </div>
         </div>
         <div id="msg" class="msg"></div>
-    
-        <div class="analogy-panel" style="margin-top: 20px;">
-        <strong>Analogi Dunia Nyata:</strong> AVL Tree layaknya timbangan dacing. Setiap kali ada penambahan atau pengurangan beban di satu sisi, timbangan akan segera menyesuaikan posisi lengan bebannya (Rotasi) agar selisih tinggi sisi kiri dan kanan tidak lebih dari 1. Ini memastikan pencarian akan selalu optimal dan terhindar dari pohon yang berat sebelah.
-    </div>
     </div>
 
     <!-- POPUP -->
     <div class="popup-overlay" id="popupOverlay">
         <div class="popup-box">
-            <div class="popup-icon">[Warning]️</div>
+            <div class="popup-icon">[Warning]</div>
             <p id="popupMsg"></p>
             <button onclick="closePopup()">OK</button>
         </div>
     </div>
-
 
     <script>
         function showPopup(message) {
             document.getElementById('popupMsg').textContent = message;
             document.getElementById('popupOverlay').classList.add('show');
         }
-
         function closePopup() {
             document.getElementById('popupOverlay').classList.remove('show');
         }
-
         document.addEventListener('click', function (e) {
             if (e.target.id === 'popupOverlay') closePopup();
         });
+    </script>
+    <script src="engine.js"></script>
+    <script src="playground.js"></script>
 
+    <script>
         const RADIUS = 20;
         const canvas = document.getElementById('c');
         const ctx = canvas.getContext('2d');
@@ -114,40 +212,81 @@
         }
 
         let root = null;
-        let animationQueue = [];
-        let isAnimating = false;
+        let activeVal = null;
+        let pgMode = 'ui';
+
+        function getHeight(node) { return node ? node.height : 0; }
+        function getBalance(node) { return node ? getHeight(node.left) - getHeight(node.right) : 0; }
 
         function cloneTree(node) {
             if (!node) return null;
-            let newNode = new Node(node.info);
-            newNode.height = node.height;
-            newNode.left = cloneTree(node.left);
-            newNode.right = cloneTree(node.right);
-            return newNode;
+            const n = new Node(node.info);
+            n.height = node.height;
+            n.left = cloneTree(node.left);
+            n.right = cloneTree(node.right);
+            return n;
         }
 
-        function resetTree() {
-            if (isAnimating) return;
-            root = null;
+        function fromTreeJson(obj) {
+            if (!obj) return null;
+            const n = new Node(obj.v);
+            n.left = fromTreeJson(obj.l);
+            n.right = fromTreeJson(obj.r);
+            n.height = 1 + Math.max(getHeight(n.left), getHeight(n.right));
+            return n;
+        }
+
+        function parseTreeSnap(jsonStr) {
+            if (!jsonStr || jsonStr === 'null') return null;
+            try { return fromTreeJson(JSON.parse(jsonStr)); } catch (_) { return null; }
+        }
+
+        const animEngine = new AnimEngine((step) => {
+            if (step.treeJson !== undefined) {
+                root = parseTreeSnap(step.treeJson);
+            } else {
+                root = cloneTree(step.treeState);
+            }
+            activeVal = step.activeVal !== undefined ? step.activeVal : null;
             draw();
-            setCode('# Root pointer reset to None\nroot = None');
-            setMsg('Tree has been reset.');
+        });
+
+        // ── Mode selection & switching ───────────────────────────
+        function selectMode(mode) {
+            pgMode = mode;
+            document.getElementById('modeScreen').style.display = 'none';
+            document.getElementById('mainScreen').style.display = 'block';
+
+            const switchBar = document.getElementById('modeSwitchBar');
+            if (switchBar) switchBar.style.display = 'inline-flex';
+            document.getElementById('btnModeUi').classList.toggle('active', mode === 'ui');
+            document.getElementById('btnModeCode').classList.toggle('active', mode === 'code');
+
+            animEngine.stopAuto();
+            if (typeof pgHighlightLine === 'function') pgHighlightLine(null);
+
+            const ctrl = document.getElementById('animControls');
+            if (mode === 'ui') {
+                document.getElementById('playground').style.display = 'none';
+                document.getElementById('uiControls').style.display = 'flex';
+                document.getElementById('uiCodePanel').style.display = 'block';
+                if (ctrl) document.getElementById('uiCodeFooter').appendChild(ctrl);
+                draw();
+                setCode('# AVL Tree Balance Factor\ndef get_balance(self, node):\n    if not node: return 0\n    return self.height(node.left) - self.height(node.right)');
+            } else {
+                document.getElementById('uiControls').style.display = 'none';
+                document.getElementById('uiCodePanel').style.display = 'none';
+                document.getElementById('playground').style.display = 'block';
+                if (ctrl) document.getElementById('pgAnimFooter').appendChild(ctrl);
+                draw();
+                initPlaygroundEditor();
+            }
         }
 
-        // ── AVL Logic ───────────────────────────────────────────────
-        function getHeight(node) {
-            if (!node) return 0;
-            return node.height;
-        }
-
-        function getBalance(node) {
-            if (!node) return 0;
-            return getHeight(node.left) - getHeight(node.right);
-        }
-
+        // ── AVL Logic (UI mode) ──────────────────────────────────
         function rightRotate(y) {
-            let x = y.left;
-            let T2 = x.right;
+            const x = y.left;
+            const T2 = x.right;
             x.right = y;
             y.left = T2;
             y.height = Math.max(getHeight(y.left), getHeight(y.right)) + 1;
@@ -156,8 +295,8 @@
         }
 
         function leftRotate(x) {
-            let y = x.right;
-            let T2 = y.left;
+            const y = x.right;
+            const T2 = y.left;
             y.left = x;
             x.right = T2;
             x.height = Math.max(getHeight(x.left), getHeight(x.right)) + 1;
@@ -165,121 +304,78 @@
             return y;
         }
 
-        function insertAVL(node, val) {
+        function insertAVL(node, val, notes) {
             if (!node) return new Node(val);
-
-            if (val < node.info) {
-                node.left = insertAVL(node.left, val);
-            } else if (val > node.info) {
-                node.right = insertAVL(node.right, val);
-            } else {
-                return node; // Duplicate keys not allowed
-            }
+            if (val < node.info) node.left = insertAVL(node.left, val, notes);
+            else if (val > node.info) node.right = insertAVL(node.right, val, notes);
+            else return node;
 
             node.height = 1 + Math.max(getHeight(node.left), getHeight(node.right));
-            let balance = getBalance(node);
+            const balance = getBalance(node);
 
-            if (balance > 1 || balance < -1) {
-                let msg = '';
-                // Left Left Case
-                if (balance > 1 && val < node.left.info) {
-                    msg = 'LL Case: Rotasi Kanan pada ' + node.info;
-                    animationQueue.push({ tree: cloneTree(root), msg: 'Mendeteksi ketidakseimbangan (BF > 1). Bersiap: ' + msg });
-                    return rightRotate(node);
-                }
-                // Right Right Case
-                if (balance < -1 && val > node.right.info) {
-                    msg = 'RR Case: Rotasi Kiri pada ' + node.info;
-                    animationQueue.push({ tree: cloneTree(root), msg: 'Mendeteksi ketidakseimbangan (BF < -1). Bersiap: ' + msg });
-                    return leftRotate(node);
-                }
-                // Left Right Case
-                if (balance > 1 && val > node.left.info) {
-                    msg = 'LR Case: Rotasi Kiri-Kanan pada ' + node.info;
-                    animationQueue.push({ tree: cloneTree(root), msg: 'Mendeteksi ketidakseimbangan. Bersiap: ' + msg });
-                    node.left = leftRotate(node.left);
-                    animationQueue.push({ tree: cloneTree(root), msg: 'Rotasi Kiri selesai. Bersiap Rotasi Kanan pada ' + node.info });
-                    return rightRotate(node);
-                }
-                // Right Left Case
-                if (balance < -1 && val < node.right.info) {
-                    msg = 'RL Case: Rotasi Kanan-Kiri pada ' + node.info;
-                    animationQueue.push({ tree: cloneTree(root), msg: 'Mendeteksi ketidakseimbangan. Bersiap: ' + msg });
-                    node.right = rightRotate(node.right);
-                    animationQueue.push({ tree: cloneTree(root), msg: 'Rotasi Kanan selesai. Bersiap Rotasi Kiri pada ' + node.info });
-                    return leftRotate(node);
-                }
+            if (balance > 1 && val < node.left.info) {
+                notes.push('LL Case: Right Rotate on ' + node.info);
+                return rightRotate(node);
             }
-
+            if (balance < -1 && val > node.right.info) {
+                notes.push('RR Case: Left Rotate on ' + node.info);
+                return leftRotate(node);
+            }
+            if (balance > 1 && val > node.left.info) {
+                notes.push('LR Case: Left-Right Rotate on ' + node.info);
+                node.left = leftRotate(node.left);
+                return rightRotate(node);
+            }
+            if (balance < -1 && val < node.right.info) {
+                notes.push('RL Case: Right-Left Rotate on ' + node.info);
+                node.right = rightRotate(node.right);
+                return leftRotate(node);
+            }
             return node;
         }
 
         function minValueNode(node) {
-            let current = node;
-            while (current.left !== null) current = current.left;
-            return current;
+            let cur = node;
+            while (cur.left !== null) cur = cur.left;
+            return cur;
         }
 
-        function deleteAVL(node, val) {
-            if (!node) return node;
-
-            if (val < node.info) {
-                node.left = deleteAVL(node.left, val);
-            } else if (val > node.info) {
-                node.right = deleteAVL(node.right, val);
-            } else {
+        function deleteAVL(node, val, notes) {
+            if (!node) return null;
+            if (val < node.info) node.left = deleteAVL(node.left, val, notes);
+            else if (val > node.info) node.right = deleteAVL(node.right, val, notes);
+            else {
                 if (!node.left || !node.right) {
-                    let temp = node.left ? node.left : node.right;
-                    if (!temp) {
-                        temp = node;
-                        node = null;
-                    } else {
-                        node = temp;
-                    }
+                    node = node.left ? node.left : node.right;
                 } else {
-                    let temp = minValueNode(node.right);
+                    const temp = minValueNode(node.right);
                     node.info = temp.info;
-                    node.right = deleteAVL(node.right, temp.info);
+                    node.right = deleteAVL(node.right, temp.info, notes);
                 }
             }
-
-            if (!node) return node;
+            if (!node) return null;
 
             node.height = 1 + Math.max(getHeight(node.left), getHeight(node.right));
-            let balance = getBalance(node);
+            const balance = getBalance(node);
 
-            if (balance > 1 || balance < -1) {
-                let msg = '';
-                // Left Left
-                if (balance > 1 && getBalance(node.left) >= 0) {
-                    msg = 'LL Case: Rotasi Kanan pada ' + node.info;
-                    animationQueue.push({ tree: cloneTree(root), msg: 'Ketidakseimbangan akibat Delete (BF > 1). Bersiap: ' + msg });
-                    return rightRotate(node);
-                }
-                // Left Right
-                if (balance > 1 && getBalance(node.left) < 0) {
-                    msg = 'LR Case: Rotasi Kiri-Kanan pada ' + node.info;
-                    animationQueue.push({ tree: cloneTree(root), msg: 'Ketidakseimbangan akibat Delete. Bersiap: ' + msg });
-                    node.left = leftRotate(node.left);
-                    animationQueue.push({ tree: cloneTree(root), msg: 'Rotasi Kiri selesai. Bersiap Rotasi Kanan pada ' + node.info });
-                    return rightRotate(node);
-                }
-                // Right Right
-                if (balance < -1 && getBalance(node.right) <= 0) {
-                    msg = 'RR Case: Rotasi Kiri pada ' + node.info;
-                    animationQueue.push({ tree: cloneTree(root), msg: 'Ketidakseimbangan akibat Delete (BF < -1). Bersiap: ' + msg });
-                    return leftRotate(node);
-                }
-                // Right Left
-                if (balance < -1 && getBalance(node.right) > 0) {
-                    msg = 'RL Case: Rotasi Kanan-Kiri pada ' + node.info;
-                    animationQueue.push({ tree: cloneTree(root), msg: 'Ketidakseimbangan akibat Delete. Bersiap: ' + msg });
-                    node.right = rightRotate(node.right);
-                    animationQueue.push({ tree: cloneTree(root), msg: 'Rotasi Kanan selesai. Bersiap Rotasi Kiri pada ' + node.info });
-                    return leftRotate(node);
-                }
+            if (balance > 1 && getBalance(node.left) >= 0) {
+                notes.push('LL Case: Right Rotate on ' + node.info);
+                return rightRotate(node);
             }
-
+            if (balance > 1 && getBalance(node.left) < 0) {
+                notes.push('LR Case: Left-Right Rotate on ' + node.info);
+                node.left = leftRotate(node.left);
+                return rightRotate(node);
+            }
+            if (balance < -1 && getBalance(node.right) <= 0) {
+                notes.push('RR Case: Left Rotate on ' + node.info);
+                return leftRotate(node);
+            }
+            if (balance < -1 && getBalance(node.right) > 0) {
+                notes.push('RL Case: Right-Left Rotate on ' + node.info);
+                node.right = rightRotate(node.right);
+                return leftRotate(node);
+            }
             return node;
         }
 
@@ -289,76 +385,52 @@
             return val < node.info ? exists(node.left, val) : exists(node.right, val);
         }
 
-        // ── UI Actions ──────────────────────────────────────────────
-        function playAnimation(finalRoot, successMsg) {
-            if (animationQueue.length === 0) {
-                root = finalRoot;
-                draw();
-                setMsg(successMsg);
-                return;
-            }
-
-            isAnimating = true;
-            animationQueue.push({ tree: finalRoot, msg: successMsg });
-            
-            let i = 0;
-            function playNext() {
-                if (i >= animationQueue.length) {
-                    isAnimating = false;
-                    root = finalRoot;
-                    draw();
-                    return;
-                }
-                
-                root = animationQueue[i].tree;
-                setMsg(animationQueue[i].msg);
-                draw();
-                
-                i++;
-                setTimeout(playNext, 2000); // Wait 2 seconds per animation step
-            }
-            playNext();
+        function resetTree() {
+            root = null;
+            activeVal = null;
+            animEngine.loadSteps([
+                { treeState: null, activeVal: null, code: '# Root pointer reset to None\nroot = None', line: '1-2', msg: 'Tree has been reset.' }
+            ]);
         }
 
         function doInsert() {
-            if (isAnimating) return;
             const val = parseFloat(document.getElementById('insVal').value);
             if (isNaN(val)) { showPopup('Please enter a valid number.'); return; }
+            if (exists(root, val)) { showPopup('Value ' + val + ' already exists in Tree.'); return; }
 
-            if (exists(root, val)) {
-                showPopup('Value ' + val + ' already exists in Tree.'); return;
+            const before = cloneTree(root);
+            const notes = [];
+            root = insertAVL(root, val, notes);
+            const code = `def get_balance(self, node):\n    if not node: return 0\n    return self.height(node.left) - self.height(node.right)\n\n# Inserted ${val}${notes.length ? ' (' + notes.join('; ') + ')' : ''}`;
+            const steps = [];
+            if (notes.length) {
+                steps.push({ treeState: before, activeVal: null, code, line: '3', msg: 'Imbalance detected -> ' + notes.join(' | ') });
             }
-
-            animationQueue = [];
-            let newRoot = insertAVL(root, val);
-            
-            setCode(`def getBalance(self, root):\n    if not root: return 0\n    return self.getHeight(root.left) - self.getHeight(root.right)\n\n# Balanced inserted ${val}`);
+            steps.push({ treeState: cloneTree(root), activeVal: val, code, line: '3', msg: 'Inserted ' + val + (notes.length ? ' (' + notes.join(', ') + ')' : ' (Balanced)') });
             setComplexity('O(log N)', 'O(N)');
+            animEngine.loadSteps(steps);
             document.getElementById('insVal').value = '';
-
-            playAnimation(newRoot, 'Inserted ' + val + ' (Balanced).');
         }
-
-
 
         function doDelete() {
-            if (isAnimating) return;
             const val = parseFloat(document.getElementById('delVal').value);
             if (isNaN(val)) { showPopup('Please enter a valid number to delete.'); return; }
-
             if (!exists(root, val)) { showPopup('Value ' + val + ' not found in tree.'); return; }
 
-            animationQueue = [];
-            let newRoot = deleteAVL(root, val);
-            
-            setCode(`def delete(self, root, key):\n    # Performs standard BST delete\n    # Then updates height and performs rotations if unbalanced\n    pass`);
+            const before = cloneTree(root);
+            const notes = [];
+            root = deleteAVL(root, val, notes);
+            const code = `def delete(self, node, key):\n    # Standard BST delete + height update + AVL rebalance\n    # Deleted ${val}${notes.length ? ' (' + notes.join('; ') + ')' : ''}`;
+            const steps = [
+                { treeState: before, activeVal: val, code, line: '2', msg: 'Deleting ' + val + '...' },
+                { treeState: cloneTree(root), activeVal: null, code, line: '3', msg: 'Deleted ' + val + (notes.length ? ' (' + notes.join(', ') + ')' : ' (Balanced)') }
+            ];
             setComplexity('O(log N)', 'O(N)');
+            animEngine.loadSteps(steps);
             document.getElementById('delVal').value = '';
-
-            playAnimation(newRoot, 'Deleted ' + val + ' (Balanced).');              
         }
 
-        // ── Drawing ──────────────────────────────────────────────────
+        // ── Drawing (with Balance Factor badges) ─────────────────
         function calcTree(node, x, y, dx) {
             if (!node) return;
             node.x = x;
@@ -367,64 +439,52 @@
             calcTree(node.right, x + dx, y + 65, dx / 2);
         }
 
-        function drawConnections(node) {
+        function drawConnections(node, colEdge) {
             if (!node) return;
-
             ctx.lineWidth = 2;
-            ctx.strokeStyle = '#555';
-
+            ctx.strokeStyle = colEdge;
             if (node.left) {
-                ctx.beginPath();
-                ctx.moveTo(node.x, node.y);
-                ctx.lineTo(node.left.x, node.left.y);
-                ctx.stroke();
-                drawConnections(node.left);
+                ctx.beginPath(); ctx.moveTo(node.x, node.y); ctx.lineTo(node.left.x, node.left.y); ctx.stroke();
+                drawConnections(node.left, colEdge);
             }
             if (node.right) {
-                ctx.beginPath();
-                ctx.moveTo(node.x, node.y);
-                ctx.lineTo(node.right.x, node.right.y);
-                ctx.stroke();
-                drawConnections(node.right);
+                ctx.beginPath(); ctx.moveTo(node.x, node.y); ctx.lineTo(node.right.x, node.right.y); ctx.stroke();
+                drawConnections(node.right, colEdge);
             }
         }
 
-        function drawNodes(node) {
+        function drawNodes(node, colors) {
             if (!node) return;
+            const isActive = (activeVal !== null && node.info === activeVal);
 
             ctx.beginPath();
             ctx.arc(node.x, node.y, RADIUS, 0, 2 * Math.PI);
-            ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--panel-bg');
+            ctx.fillStyle = isActive ? colors.accent : colors.bg;
             ctx.fill();
-            ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--canvas-border');
-            ctx.lineWidth = 2;
+            ctx.strokeStyle = isActive ? colors.highlight : colors.border;
+            ctx.lineWidth = isActive ? 2.5 : 2;
             ctx.stroke();
 
-            ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--canvas-text');
-            ctx.font = 'bold 15px Arial';
+            ctx.fillStyle = isActive ? colors.accentText : colors.text;
+            ctx.font = 'bold 14px monospace';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(node.info, node.x, node.y);
 
-            // Draw Balance Factor
-            let bf = getBalance(node);
-            let bfColor = (bf > 1 || bf < -1) ? '#ff4d4d' : '#4CAF50';
-            
-            // Background capsule for better readability
-            ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg-main');
+            const bf = getBalance(node);
+            const bfColor = (bf > 1 || bf < -1) ? '#f87171' : '#56d364';
+            ctx.fillStyle = colors.capsuleBg;
             ctx.fillRect(node.x + RADIUS - 2, node.y - RADIUS - 12, 38, 14);
-
             ctx.fillStyle = bfColor;
-            ctx.font = 'bold 11px Consolas, monospace';
+            ctx.font = 'bold 10.5px monospace';
             ctx.textAlign = 'left';
             ctx.textBaseline = 'middle';
             ctx.fillText('BF:' + bf, node.x + RADIUS, node.y - RADIUS - 5);
 
-            drawNodes(node.left);
-            drawNodes(node.right);
+            drawNodes(node.left, colors);
+            drawNodes(node.right, colors);
         }
 
-        
         function getDepth(node) {
             if (!node) return 0;
             return 1 + Math.max(getDepth(node.left), getDepth(node.right));
@@ -439,35 +499,6 @@
             getNodeBounds(node.right, bounds);
         }
 
-        function resizeCanvasForTree() {
-            if (!root) {
-                canvas.width = 800;
-                canvas.height = 400;
-                return;
-            }
-            let d = getDepth(root);
-            let initDx = Math.max(40, d <= 3 ? 80 : 60);
-            calcTree(root, 0, RADIUS + 10, initDx * Math.pow(2, d - 2));
-            
-            let bounds = { minX: Infinity, maxX: -Infinity, maxY: 0 };
-            getNodeBounds(root, bounds);
-            
-            let padding = RADIUS + 30;
-            let reqWidth = Math.max(800, (bounds.maxX - bounds.minX) + padding * 2);
-            let reqHeight = Math.max(400, bounds.maxY + padding + 20);
-            
-            canvas.width = reqWidth;
-            canvas.height = reqHeight;
-            
-            let offsetX = (reqWidth / 2) - ((bounds.minX + bounds.maxX) / 2);
-            shiftNodes(root, offsetX);
-            
-            let wrapper = canvas.parentElement;
-            if (wrapper && wrapper.classList.contains('canvas-wrapper')) {
-                wrapper.scrollLeft = (canvas.width - wrapper.clientWidth) / 2;
-            }
-        }
-        
         function shiftNodes(node, dx) {
             if (!node) return;
             node.x += dx;
@@ -475,20 +506,62 @@
             shiftNodes(node.right, dx);
         }
 
+        function resizeCanvasForTree() {
+            if (!root) {
+                canvas.width = 800;
+                canvas.height = 280;
+                return;
+            }
+            const d = getDepth(root);
+            const initDx = Math.max(40, d <= 3 ? 80 : 58);
+            calcTree(root, 0, RADIUS + 20, initDx * Math.pow(2, Math.max(0, d - 2)));
+
+            const bounds = { minX: Infinity, maxX: -Infinity, maxY: 0 };
+            getNodeBounds(root, bounds);
+
+            const padding = RADIUS + 45;
+            const reqWidth = Math.max(800, (bounds.maxX - bounds.minX) + padding * 2);
+            const reqHeight = Math.max(280, bounds.maxY + padding + 10);
+
+            canvas.width = reqWidth;
+            canvas.height = reqHeight;
+
+            const offsetX = (reqWidth / 2) - ((bounds.minX + bounds.maxX) / 2);
+            shiftNodes(root, offsetX);
+
+            const wrapper = canvas.parentElement;
+            if (wrapper && wrapper.classList.contains('canvas-wrapper')) {
+                wrapper.scrollLeft = (canvas.width - wrapper.clientWidth) / 2;
+            }
+        }
+
         function draw() {
             resizeCanvasForTree();
             ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const rs = getComputedStyle(document.documentElement);
+            const colors = {
+                bg: rs.getPropertyValue('--canvas-filled').trim() || '#151a26',
+                capsuleBg: rs.getPropertyValue('--bg-sunken').trim() || '#0b0e14',
+                border: rs.getPropertyValue('--canvas-border').trim() || '#64a8e0',
+                highlight: rs.getPropertyValue('--canvas-highlight').trim() || '#4ec9b0',
+                accent: rs.getPropertyValue('--accent').trim() || '#64a8e0',
+                accentText: rs.getPropertyValue('--accent-text').trim() || '#0b0e14',
+                text: rs.getPropertyValue('--canvas-text').trim() || '#e0e3eb',
+                emptyText: rs.getPropertyValue('--canvas-text-empty').trim() || '#3e4558',
+                edge: rs.getPropertyValue('--panel-border-strong').trim() || '#475569'
+            };
+
             if (!root) {
-                ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--canvas-text-empty');
-                ctx.font = '15px Arial';
+                ctx.fillStyle = colors.emptyText;
+                ctx.font = '14px Arial, sans-serif';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText('Tree is empty', canvas.width / 2, canvas.height / 2);
+                ctx.fillText('AVL Tree is empty (root -> NULL)', canvas.width / 2, canvas.height / 2);
                 return;
             }
-            // positions already calculated by resizeCanvasForTree()
-            drawConnections(root);
-            drawNodes(root);
+            drawConnections(root, colors.edge);
+            drawNodes(root, colors);
         }
 
         function setCode(t) {
@@ -501,19 +574,389 @@
             document.getElementById('badgeTime').textContent = 'Waktu: ' + time;
             document.getElementById('badgeSpace').textContent = 'Ruang: ' + space;
         }
-        function setMsg(t) { document.getElementById('msg').textContent = t; }
 
-        draw();
-        setCode('# AVL Tree Balance Factor\ndef getBalance(self, root):\n    if not root: return 0\n    return self.getHeight(root.left) - self.getHeight(root.right)');
-    
-        window.addEventListener('themeChanged', () => {
-            if (typeof draw === 'function') draw();
+        window.addEventListener('themeChanged', () => { if (typeof draw === 'function') draw(); });
+
+        // ── AVLTree Code Playground Configuration ────────────────
+        const PYTHON_CLASS_LOCKED = `class Node:
+    def __init__(self, key):
+        self.info = key
+        self.left = None
+        self.right = None
+        self.height = 1
+
+class AVLTree:
+    def __init__(self):
+        self.root = None
+
+    def _h(self, n):
+        return n.height if n else 0
+
+    def _bf(self, n):
+        return self._h(n.left) - self._h(n.right) if n else 0
+
+    def _rot_right(self, y):
+        x = y.left
+        y.left = x.right
+        x.right = y
+        y.height = 1 + max(self._h(y.left), self._h(y.right))
+        x.height = 1 + max(self._h(x.left), self._h(x.right))
+        return x
+
+    def _rot_left(self, x):
+        y = x.right
+        x.right = y.left
+        y.left = x
+        x.height = 1 + max(self._h(x.left), self._h(x.right))
+        y.height = 1 + max(self._h(y.left), self._h(y.right))
+        return y
+
+    def _rebalance(self, n):
+        n.height = 1 + max(self._h(n.left), self._h(n.right))
+        bf = self._bf(n)
+        if bf > 1:
+            if self._bf(n.left) < 0:
+                n.left = self._rot_left(n.left)
+            return self._rot_right(n)
+        if bf < -1:
+            if self._bf(n.right) > 0:
+                n.right = self._rot_right(n.right)
+            return self._rot_left(n)
+        return n
+
+    def insert(self, key):
+        self.root = self._insert(self.root, key)
+
+    def _insert(self, n, key):
+        if n is None:
+            return Node(key)
+        if key < n.info:
+            n.left = self._insert(n.left, key)
+        elif key > n.info:
+            n.right = self._insert(n.right, key)
+        else:
+            return n
+        return self._rebalance(n)
+
+    def delete(self, key):
+        self.root = self._delete(self.root, key)
+
+    def _delete(self, n, key):
+        if n is None:
+            return None
+        if key < n.info:
+            n.left = self._delete(n.left, key)
+        elif key > n.info:
+            n.right = self._delete(n.right, key)
+        else:
+            if n.left is None:
+                return n.right
+            if n.right is None:
+                return n.left
+            s = n.right
+            while s.left is not None:
+                s = s.left
+            n.info = s.info
+            n.right = self._delete(n.right, s.info)
+        return self._rebalance(n)`;
+
+        const JAVA_CLASS_LOCKED = `public class AVLTree {
+    private static class Node {
+        int info, height = 1;
+        Node left, right;
+        Node(int key) { this.info = key; }
+    }
+
+    private Node root;
+
+    public AVLTree() { this.root = null; }
+
+    private int h(Node n) { return n == null ? 0 : n.height; }
+    private int bf(Node n) { return n == null ? 0 : h(n.left) - h(n.right); }
+
+    private Node rotRight(Node y) {
+        Node x = y.left; y.left = x.right; x.right = y;
+        y.height = 1 + Math.max(h(y.left), h(y.right));
+        x.height = 1 + Math.max(h(x.left), h(x.right));
+        return x;
+    }
+
+    private Node rotLeft(Node x) {
+        Node y = x.right; x.right = y.left; y.left = x;
+        x.height = 1 + Math.max(h(x.left), h(x.right));
+        y.height = 1 + Math.max(h(y.left), h(y.right));
+        return y;
+    }
+
+    private Node rebalance(Node n) {
+        n.height = 1 + Math.max(h(n.left), h(n.right));
+        int b = bf(n);
+        if (b > 1) {
+            if (bf(n.left) < 0) n.left = rotLeft(n.left);
+            return rotRight(n);
+        }
+        if (b < -1) {
+            if (bf(n.right) > 0) n.right = rotRight(n.right);
+            return rotLeft(n);
+        }
+        return n;
+    }
+
+    public void insert(int key) { root = insertRec(root, key); }
+
+    private Node insertRec(Node n, int key) {
+        if (n == null) return new Node(key);
+        if (key < n.info) n.left = insertRec(n.left, key);
+        else if (key > n.info) n.right = insertRec(n.right, key);
+        else return n;
+        return rebalance(n);
+    }
+
+    public void delete(int key) { root = deleteRec(root, key); }
+
+    private Node deleteRec(Node n, int key) {
+        if (n == null) return null;
+        if (key < n.info) n.left = deleteRec(n.left, key);
+        else if (key > n.info) n.right = deleteRec(n.right, key);
+        else {
+            if (n.left == null) return n.right;
+            if (n.right == null) return n.left;
+            Node s = n.right;
+            while (s.left != null) s = s.left;
+            n.info = s.info;
+            n.right = deleteRec(n.right, s.info);
+        }
+        return rebalance(n);
+    }
+}`;
+
+        const JAVA_CLASS_INSTRUMENTED = `public class AVLTree {
+    private static class Node {
+        int info, height = 1;
+        Node left, right;
+        Node(int key) { this.info = key; }
+    }
+
+    private Node root;
+
+    private static int __amLine() {
+        StackTraceElement[] st = Thread.currentThread().getStackTrace();
+        for (StackTraceElement e : st) {
+            if ("main".equals(e.getMethodName())) return e.getLineNumber();
+        }
+        return st.length > 3 ? st[3].getLineNumber() : -1;
+    }
+
+    private static String __amJson(Node n) {
+        if (n == null) return "null";
+        return "{\\"v\\":" + n.info + ",\\"l\\":" + __amJson(n.left) + ",\\"r\\":" + __amJson(n.right) + "}";
+    }
+
+    public AVLTree() {
+        this.root = null;
+        System.out.println("__AM__:" + __amLine() + ":INIT:");
+    }
+
+    private int h(Node n) { return n == null ? 0 : n.height; }
+    private int bf(Node n) { return n == null ? 0 : h(n.left) - h(n.right); }
+
+    private Node rotRight(Node y) {
+        Node x = y.left; y.left = x.right; x.right = y;
+        y.height = 1 + Math.max(h(y.left), h(y.right));
+        x.height = 1 + Math.max(h(x.left), h(x.right));
+        return x;
+    }
+
+    private Node rotLeft(Node x) {
+        Node y = x.right; x.right = y.left; y.left = x;
+        x.height = 1 + Math.max(h(x.left), h(x.right));
+        y.height = 1 + Math.max(h(y.left), h(y.right));
+        return y;
+    }
+
+    private Node rebalance(Node n) {
+        n.height = 1 + Math.max(h(n.left), h(n.right));
+        int b = bf(n);
+        if (b > 1) {
+            if (bf(n.left) < 0) n.left = rotLeft(n.left);
+            return rotRight(n);
+        }
+        if (b < -1) {
+            if (bf(n.right) > 0) n.right = rotRight(n.right);
+            return rotLeft(n);
+        }
+        return n;
+    }
+
+    public void insert(int key) {
+        int ln = __amLine();
+        root = insertRec(root, key);
+        System.out.println("__AM__:" + ln + ":INSERT:" + key + "|" + __amJson(root));
+    }
+
+    private Node insertRec(Node n, int key) {
+        if (n == null) return new Node(key);
+        if (key < n.info) n.left = insertRec(n.left, key);
+        else if (key > n.info) n.right = insertRec(n.right, key);
+        else return n;
+        return rebalance(n);
+    }
+
+    public void delete(int key) {
+        int ln = __amLine();
+        root = deleteRec(root, key);
+        System.out.println("__AM__:" + ln + ":DELETE:" + key + "|" + __amJson(root));
+    }
+
+    private Node deleteRec(Node n, int key) {
+        if (n == null) return null;
+        if (key < n.info) n.left = deleteRec(n.left, key);
+        else if (key > n.info) n.right = deleteRec(n.right, key);
+        else {
+            if (n.left == null) return n.right;
+            if (n.right == null) return n.left;
+            Node s = n.right;
+            while (s.left != null) s = s.left;
+            n.info = s.info;
+            n.right = deleteRec(n.right, s.info);
+        }
+        return rebalance(n);
+    }
+}`;
+
+        const PYTHON_BRIDGE = `
+# AlgoMotion Bridge
+try:
+    _am_orig_init = AVLTree.__init__
+    _am_orig_ins  = AVLTree.insert
+    _am_orig_del  = AVLTree.delete
+
+    def _am_to_json(n):
+        if n is None:
+            return 'null'
+        return '{"v":' + str(n.info) + ',"l":' + _am_to_json(n.left) + ',"r":' + _am_to_json(n.right) + '}'
+
+    def _am_init(self):
+        _am_orig_init(self)
+        _am_init_mark()
+
+    def _am_ins(self, key):
+        _am_orig_ins(self, key)
+        _am_record(_am_to_json(self.root), key, 'insert(' + str(key) + ') [Balanced]', 'insert')
+
+    def _am_del(self, key):
+        _am_orig_del(self, key)
+        _am_record(_am_to_json(self.root), None, 'delete(' + str(key) + ') [Balanced]', 'delete')
+
+    AVLTree.__init__ = _am_init
+    AVLTree.insert   = _am_ins
+    AVLTree.delete   = _am_del
+except NameError:
+    pass
+`;
+
+        new AlgoPlayground({
+            className: 'AVLTree',
+            animEngine: animEngine,
+            pythonClassLocked: PYTHON_CLASS_LOCKED,
+            javaClassLocked: JAVA_CLASS_LOCKED,
+            javaClassInstrumented: JAVA_CLASS_INSTRUMENTED,
+            pythonBridge: PYTHON_BRIDGE,
+            pythonMethods: ['insert', 'delete'],
+            noStepsMessage: 'No insert() or delete() calls were detected.\nMake sure you create an AVLTree and call insert() / delete() on it.',
+            guideHtml: {
+                python: 'Write operations in <code>main()</code> &bull; e.g. <code>avl.insert(10)</code>, <code>avl.delete(20)</code>',
+                java: 'Write operations in <code>main()</code> &bull; e.g. <code>avl.insert(10);</code>, <code>avl.delete(20);</code>'
+            },
+            getPythonMain: () => `avl = AVLTree()\navl.insert(10)\navl.insert(20)\navl.insert(30)\navl.insert(40)\navl.insert(50)\navl.insert(25)`,
+            getJavaMain: () => `AVLTree avl = new AVLTree();\navl.insert(10);\navl.insert(20);\navl.insert(30);\navl.insert(40);\navl.insert(50);\navl.insert(25);`,
+            classLineMap: {
+                python: {
+                    init:   [8, 9],
+                    insert: [46, 47, 58],
+                    delete: [60, 61, 80]
+                },
+                java: {
+                    init:   [9],
+                    insert: [42, 49],
+                    delete: [52, 66]
+                }
+            },
+            setupPythonBuiltins(ctx) {
+                Sk.builtins['_am_init_mark'] = new Sk.builtin.func(() => {
+                    if (ctx.initLine === null) ctx.initLine = ctx.currentLine;
+                    return Sk.builtin.none.none$;
+                });
+                Sk.builtins['_am_record'] = new Sk.builtin.func((skJson, skActive, skMsg, skOp) => {
+                    const jsonStr = skJson && skJson.v !== undefined ? String(skJson.v) : 'null';
+                    const act = (skActive && skActive !== Sk.builtin.none.none$ && skActive.v !== undefined)
+                        ? Number(skActive.v) : null;
+                    const msg = skMsg && skMsg.v !== undefined ? String(skMsg.v) : String(skMsg);
+                    const op = skOp && skOp.v !== undefined ? String(skOp.v) : 'insert';
+                    ctx.pushStep({
+                        treeJson: jsonStr,
+                        activeVal: act,
+                        code: '# ' + msg + '\n\n' + ctx.userMain,
+                        line: '',
+                        msg: msg,
+                        pgLine: { main: ctx.currentLine, locked: ctx.classLines[op] || null }
+                    });
+                    return Sk.builtin.none.none$;
+                });
+            },
+            createJavaRunState: () => ({}),
+            onJavaToken(op, payload, callerLine, ctx) {
+                if (op === 'INIT') {
+                    if (ctx.initLine === null) ctx.initLine = callerLine;
+                    return;
+                }
+                const sep = payload.indexOf('|');
+                const keyStr = sep !== -1 ? payload.slice(0, sep) : payload;
+                const jsonStr = sep !== -1 ? payload.slice(sep + 1) : 'null';
+                if (op === 'INSERT') {
+                    ctx.pushStep({
+                        treeJson: jsonStr,
+                        activeVal: parseFloat(keyStr),
+                        code: '// insert(' + keyStr + ')',
+                        line: '',
+                        msg: 'insert(' + keyStr + ') [Balanced]',
+                        pgLine: { main: callerLine, locked: ctx.classLines.insert }
+                    });
+                } else if (op === 'DELETE') {
+                    ctx.pushStep({
+                        treeJson: jsonStr,
+                        activeVal: null,
+                        code: '// delete(' + keyStr + ')',
+                        line: '',
+                        msg: 'delete(' + keyStr + ') [Balanced]',
+                        pgLine: { main: callerLine, locked: ctx.classLines.delete }
+                    });
+                }
+            },
+            onRunComplete(lang, ctx) {
+                const last = ctx.steps.length > 0 ? ctx.steps[ctx.steps.length - 1].treeJson : 'null';
+                root = parseTreeSnap(last);
+                activeVal = null;
+            },
+            buildInitStep(lang, sourceLabel, ctx) {
+                return {
+                    treeJson: 'null',
+                    activeVal: null,
+                    code: lang === 'python' ? '# Playground started' : `// [${sourceLabel}] Initialized`,
+                    line: '',
+                    msg: `${sourceLabel}: initialized AVLTree()`,
+                    pgLine: ctx.initLine !== null
+                        ? { main: ctx.initLine, locked: ctx.classLines.init || null }
+                        : null,
+                    consoleOut: ctx.steps.length === 0 ? ctx.consoleBuf : ''
+                };
+            }
         });
     </script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+    <script
+        src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/line-highlight/prism-line-highlight.min.js"></script>
 </body>
 
 </html>
-
-

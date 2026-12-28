@@ -142,10 +142,16 @@ class EngineControls extends HTMLElement {
     connectedCallback() {
         this.innerHTML = `
             <div class="eng-ctrl-bar">
-                <button id="btnPrev" onclick="animEngine.prev()" disabled title="Previous step">&#9664;</button>
-                <button id="btnAuto" onclick="animEngine.toggleAuto()" disabled title="Play / Pause">&#9654; Auto</button>
-                <button id="btnNext" onclick="animEngine.next()" disabled title="Next step">&#9654;&#9654;</button>
+                <button id="btnPrev" onclick="animEngine.prev()" disabled title="Previous step (Left Arrow)">&#9664;</button>
+                <button id="btnAuto" onclick="animEngine.toggleAuto()" disabled title="Play / Pause (Space)">&#9654; Auto</button>
+                <button id="btnNext" onclick="animEngine.next()" disabled title="Next step (Right Arrow)">&#9654;&#9654;</button>
                 <span id="stepCounter" class="eng-step-counter" style="display:none">0/0</span>
+                <select id="speedSelect" class="eng-speed-select" title="Auto playback speed">
+                    <option value="1800">0.5x</option>
+                    <option value="1000" selected>1x</option>
+                    <option value="500">2x</option>
+                    <option value="250">4x</option>
+                </select>
                 <label class="eng-step-label" title="Step-by-step mode">
                     <input type="checkbox" id="chkStepByStep" checked> Step
                 </label>
