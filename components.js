@@ -9,7 +9,7 @@ if (!document.getElementById('algomotion-fonts')) {
 class NavBar extends HTMLElement {
     connectedCallback() {
         this.innerHTML = `
-            <div class="sidebar-brand"><span class="brand-accent">Algo</span>Motion</div>
+            <div class="sidebar-brand"><span class="brand-accent">Py</span>Struct</div>
             <nav class="sidebar-nav">
                 <a href="index.html" class="sidebar-link">Home</a>
                 <a href="array.html" class="sidebar-link">Arrays</a>

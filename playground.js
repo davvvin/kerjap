@@ -1,12 +1,11 @@
 /**
- * AlgoMotion Shared Code Playground Engine (playground.js)
- * ────────────────────────────────────────────────────────
+ * PyStruct Shared Code Playground Engine (playground.js)
+ * ──────────────────────────────────────────────────────
  * Reusable dual-pane Python (Skulpt) + Java (Local / Wandbox) playground,
- * dual-pane line highlighting, console output panel, file upload + main()
- * extractor, and collapsible TECH/TIP pill helper.
- *
- * Each data-structure page instantiates `new AlgoPlayground({ ... })` with
- * only its class templates, default main(), Python bridge, and Java token parser.
+ * dual-pane line highlighting, error-line highlighting + partial playback,
+ * infinite-loop timeout guard, console output panel, file upload + main()
+ * extractor, localStorage persistence (pystruct:<slug>:<lang>), and
+ * collapsible TECH/TIP pill helper.
  */
 
 // ── Shared Info Panels Toggle (TECH & TIP) ───────────────────
@@ -28,6 +27,7 @@ class AlgoPlayground {
             pythonMethods: [],
             classLineMap: { python: {}, java: {} },
             editorHeight: '320px',
+            pythonExecLimitMs: 5000,
             localJavaUrl: 'http://localhost:3001/run/java',
             wandboxUrl: 'https://wandbox.org/api/compile.json',
             wandboxCompiler: 'openjdk-jdk-22+36',
@@ -37,10 +37,11 @@ class AlgoPlayground {
 
         this.editor = null;
         this.lockedEditor = null;
-        this.currentLang = 'python';
+        this.currentLang = this._loadLastLang() || 'python';
         this.steps = [];
         this._highlightMainHandle = null;
         this._highlightLockedHandles = [];
+        this._errorLineHandle = null;
         this._cmLoading = false;
 
         if (this.config.bindGlobals) {
@@ -57,6 +58,61 @@ class AlgoPlayground {
         window.handleFileUpload = (ev) => this.handleFileUpload(ev);
         window.pgHighlightLine = (pgLine) => this.highlightLine(pgLine);
         window.pgUpdateConsole = (text) => this.updateConsole(text);
+    }
+
+    // ── LocalStorage Persistence (pystruct:<page>:<lang>) ─────
+    _getPageSlug() {
+        try {
+            const path = (window.location && window.location.pathname) ? window.location.pathname : '';
+            const base = path.split('/').pop().replace(/\.html$/i, '');
+            if (base) return base;
+        } catch (_) { }
+        return (this.config.className || 'ds').toLowerCase();
+    }
+
+    _storageKey(lang) {
+        return `pystruct:${this._getPageSlug()}:${lang}`;
+    }
+
+    _lastLangKey() {
+        return `pystruct:${this._getPageSlug()}:lastLang`;
+    }
+
+    _saveCode(lang, code) {
+        try {
+            if (typeof localStorage === 'undefined') return;
+            localStorage.setItem(this._storageKey(lang), code);
+            localStorage.setItem(this._lastLangKey(), lang);
+        } catch (_) { }
+    }
+
+    _loadSavedCode(lang) {
+        try {
+            if (typeof localStorage === 'undefined') return null;
+            const val = localStorage.getItem(this._storageKey(lang));
+            return (val !== null && val.trim().length > 0) ? val : null;
+        } catch (_) { return null; }
+    }
+
+    _loadLastLang() {
+        try {
+            if (typeof localStorage === 'undefined') return null;
+            const lang = localStorage.getItem(this._lastLangKey());
+            return (lang === 'python' || lang === 'java') ? lang : null;
+        } catch (_) { return null; }
+    }
+
+    _clearSavedCode(lang) {
+        try {
+            if (typeof localStorage === 'undefined') return;
+            localStorage.removeItem(this._storageKey(lang));
+        } catch (_) { }
+    }
+
+    _getInitialCode(lang) {
+        const saved = this._loadSavedCode(lang);
+        if (saved !== null) return saved;
+        return lang === 'python' ? this.config.getPythonMain() : this.config.getJavaMain();
     }
 
     // ── CodeMirror Lazy Loader & Dual-Pane Setup ──────────────
@@ -96,14 +152,37 @@ class AlgoPlayground {
         });
     }
 
+    _syncLangChrome(lang) {
+        const tabPy = document.getElementById('tabPython');
+        const tabJava = document.getElementById('tabJava');
+        if (tabPy) tabPy.classList.toggle('active', lang === 'python');
+        if (tabJava) tabJava.classList.toggle('active', lang === 'java');
+
+        const mainLabel = document.getElementById('mainPaneLabel');
+        if (mainLabel) {
+            mainLabel.textContent = lang === 'python' ? 'main() — editable' : 'main() — editable (Java)';
+        }
+
+        const guideEl = document.getElementById('pgHeaderGuide');
+        if (guideEl && this.config.guideHtml) {
+            const textHtml = lang === 'python' ? this.config.guideHtml.python : this.config.guideHtml.java;
+            if (textHtml) {
+                guideEl.innerHTML = `<span class="guide-tag">Guide</span> <span class="guide-text">${textHtml}</span>`;
+            }
+        }
+    }
+
     _createEditors() {
         const textarea = document.getElementById('codeEditor');
         const lockedMount = document.getElementById('lockedEditorMount');
         if (!textarea || !lockedMount) return;
 
-        const isPy = this.currentLang === 'python';
+        const lang = this.currentLang;
+        const isPy = lang === 'python';
         const mode = isPy ? 'python' : 'text/x-java';
         const height = this.config.editorHeight || '320px';
+
+        this._syncLangChrome(lang);
 
         this.editor = CodeMirror.fromTextArea(textarea, {
             mode: mode,
@@ -122,7 +201,7 @@ class AlgoPlayground {
                 'Cmd-Enter': () => this.runCode()
             }
         });
-        this.editor.setValue(isPy ? this.config.getPythonMain() : this.config.getJavaMain());
+        this.editor.setValue(this._getInitialCode(lang));
         this.editor.setSize('100%', height);
 
         this.lockedEditor = CodeMirror(lockedMount, {
@@ -143,7 +222,22 @@ class AlgoPlayground {
         }, 60);
     }
 
-    // ── Dual-Pane Line Highlighting ───────────────────────────
+    // ── Dual-Pane Line Highlighting & Error Line Highlight ────
+    clearErrorLine() {
+        if (this._errorLineHandle !== null && this.editor) {
+            try { this.editor.removeLineClass(this._errorLineHandle, 'background', 'cm-errorline'); } catch (_) { }
+            this._errorLineHandle = null;
+        }
+    }
+
+    highlightErrorLine(lineIdx) {
+        this.clearErrorLine();
+        if (typeof lineIdx !== 'number' || !this.editor) return;
+        if (lineIdx < 0 || lineIdx >= this.editor.lineCount()) return;
+        this._errorLineHandle = this.editor.addLineClass(lineIdx, 'background', 'cm-errorline');
+        this.editor.scrollIntoView({ line: lineIdx, ch: 0 }, 60);
+    }
+
     highlightLine(pgLine) {
         if (this._highlightMainHandle !== null && this.editor) {
             try { this.editor.removeLineClass(this._highlightMainHandle, 'background', 'cm-activestep'); } catch (_) { }
@@ -214,6 +308,7 @@ class AlgoPlayground {
         if (panel) panel.style.display = 'none';
         const retryBtn = document.getElementById('pgRetryBtn');
         if (retryBtn) retryBtn.style.display = 'none';
+        this.clearErrorLine();
     }
 
     showError(title, msg, onRetry = null) {
@@ -248,28 +343,21 @@ class AlgoPlayground {
 
     // ── Language Switching & Reset ────────────────────────────
     switchLang(lang) {
-        this.currentLang = lang;
-        const tabPy = document.getElementById('tabPython');
-        const tabJava = document.getElementById('tabJava');
-        if (tabPy) tabPy.classList.toggle('active', lang === 'python');
-        if (tabJava) tabJava.classList.toggle('active', lang === 'java');
-
-        const mainLabel = document.getElementById('mainPaneLabel');
-        if (mainLabel) {
-            mainLabel.textContent = lang === 'python' ? 'main() — editable' : 'main() — editable (Java)';
-        }
-
-        const guideEl = document.getElementById('pgHeaderGuide');
-        if (guideEl && this.config.guideHtml) {
-            const textHtml = lang === 'python' ? this.config.guideHtml.python : this.config.guideHtml.java;
-            if (textHtml) {
-                guideEl.innerHTML = `<span class="guide-tag">Guide</span> <span class="guide-text">${textHtml}</span>`;
+        // Save current buffer before switching if editor is mounted
+        if (this.editor && this.currentLang) {
+            const cur = this.editor.getValue();
+            const def = this.currentLang === 'python' ? this.config.getPythonMain() : this.config.getJavaMain();
+            if (cur.trim() && cur !== def) {
+                this._saveCode(this.currentLang, cur);
             }
         }
 
+        this.currentLang = lang;
+        this._syncLangChrome(lang);
+
         if (this.editor) {
             this.editor.setOption('mode', lang === 'python' ? 'python' : 'text/x-java');
-            this.editor.setValue(lang === 'python' ? this.config.getPythonMain() : this.config.getJavaMain());
+            this.editor.setValue(this._getInitialCode(lang));
         }
         if (this.lockedEditor) {
             this.lockedEditor.setOption('mode', lang === 'python' ? 'python' : 'text/x-java');
@@ -287,6 +375,7 @@ class AlgoPlayground {
 
     resetCode() {
         if (!this.editor) return;
+        this._clearSavedCode(this.currentLang);
         this.editor.setValue(
             this.currentLang === 'python' ? this.config.getPythonMain() : this.config.getJavaMain()
         );
@@ -301,6 +390,13 @@ class AlgoPlayground {
         if (!file) return;
 
         const filename = file.name || 'code';
+        const lower = filename.toLowerCase();
+        if (!lower.endsWith('.py') && !lower.endsWith('.java') && !lower.endsWith('.txt')) {
+            this.showError('Unsupported File Type', `File "${filename}" is not supported.\nPlease upload a .py or .java source file.`);
+            event.target.value = '';
+            return;
+        }
+
         const reader = new FileReader();
         reader.onload = (e) => {
             this.processUploadedCode(filename, e.target.result);
@@ -310,7 +406,7 @@ class AlgoPlayground {
     }
 
     processUploadedCode(filename, content) {
-        const isJava = filename.endsWith('.java') ||
+        const isJava = filename.toLowerCase().endsWith('.java') ||
             /\bpublic\s+class\b/.test(content) ||
             /\bpublic\s+static\s+void\s+main\b/.test(content);
         const targetLang = isJava ? 'java' : 'python';
@@ -325,13 +421,14 @@ class AlgoPlayground {
             this.editor.setValue(extracted);
             setTimeout(() => this.editor.refresh(), 40);
         }
+        this._saveCode(targetLang, extracted);
 
         const guideEl = document.getElementById('pgHeaderGuide');
         if (guideEl) {
             const originalHtml = guideEl.innerHTML;
-            guideEl.innerHTML = `<span class="guide-tag" style="background:rgba(46,160,67,0.2); color:#56d364;">Imported</span> <span class="guide-text">Loaded from <code>${filename}</code></span>`;
+            guideEl.innerHTML = `<span class="guide-tag" style="background:rgba(46,160,67,0.2); color:#56d364;">Saved</span> <span class="guide-text">Loaded from <code>${filename}</code></span>`;
             setTimeout(() => {
-                if (guideEl && guideEl.innerHTML.includes('Imported')) {
+                if (guideEl && guideEl.innerHTML.includes('Loaded from')) {
                     guideEl.innerHTML = originalHtml;
                 }
             }, 3500);
@@ -391,8 +488,6 @@ class AlgoPlayground {
     }
 
     // ── Inline Python Runtime Line Instrumentation ────────────
-    // Wraps ClassName(...) and <obj>.<method>(...) inline (0 newlines added)
-    // while skipping single/double/triple-quoted string literals and # comments.
     static instrumentPythonMain(code, className, methodNames) {
         const lines = code.split('\n');
         let tripleQuote = null;
@@ -477,6 +572,22 @@ class AlgoPlayground {
         this._runPython();
     }
 
+    _buildInitStep(lang, sourceLabel, ctx) {
+        const cfg = this.config;
+        if (typeof cfg.buildInitStep === 'function') {
+            return cfg.buildInitStep(lang, sourceLabel, ctx);
+        }
+        return {
+            code: lang === 'python' ? '# Playground started' : `// [${sourceLabel}] Initialized`,
+            line: '',
+            msg: `${sourceLabel}: initialized`,
+            pgLine: ctx.initLine !== null
+                ? { main: ctx.initLine, locked: ctx.classLines.init || null }
+                : null,
+            consoleOut: ctx.steps.length === 0 ? ctx.consoleBuf : ''
+        };
+    }
+
     // ── Python Runner (Skulpt) ────────────────────────────────
     _runPython() {
         if (!this.editor) {
@@ -486,6 +597,8 @@ class AlgoPlayground {
 
         const cfg = this.config;
         const userMain = this.editor.getValue();
+        this._saveCode('python', userMain);
+
         const instrumentedMain = AlgoPlayground.instrumentPythonMain(
             userMain, cfg.className, cfg.pythonMethods
         );
@@ -517,6 +630,7 @@ class AlgoPlayground {
             runBtn.textContent = 'Running...';
         }
 
+        const limitMs = cfg.pythonExecLimitMs || 5000;
         Sk.configure({
             output: (text) => { ctx.consoleBuf += text; },
             read: (fname) => {
@@ -524,8 +638,10 @@ class AlgoPlayground {
                     return Sk.builtinFiles['files'][fname];
                 throw 'File not found: ' + fname;
             },
+            execLimit: limitMs,
             __future__: Sk.python3
         });
+        Sk.execLimit = limitMs;
 
         Sk.builtins['_am_line'] = new Sk.builtin.func((skLn) => {
             if (skLn && skLn.v !== undefined) ctx.currentLine = parseInt(skLn.v, 10);
@@ -539,10 +655,7 @@ class AlgoPlayground {
         Sk.misceval.asyncToPromise(() => {
             return Sk.importMainWithBody('<stdin>', false, fullCode, true);
         }).then(() => {
-            if (runBtn) {
-                runBtn.disabled = false;
-                runBtn.textContent = 'Run';
-            }
+            if (runBtn) { runBtn.disabled = false; runBtn.textContent = 'Run'; }
             if (ctx.steps.length === 0 && !ctx.consoleBuf.trim()) {
                 this.showError('No Steps Recorded', cfg.noStepsMessage);
                 return;
@@ -554,41 +667,58 @@ class AlgoPlayground {
                 cfg.onRunComplete('python', ctx);
             }
             this.hideError();
-            const initStep = typeof cfg.buildInitStep === 'function'
-                ? cfg.buildInitStep('python', 'Python', ctx)
-                : {
-                    code: '# Playground started',
-                    line: '',
-                    msg: 'Starting...',
-                    pgLine: ctx.initLine !== null
-                        ? { main: ctx.initLine, locked: ctx.classLines.init || null }
-                        : null,
-                    consoleOut: ctx.steps.length === 0 ? ctx.consoleBuf : ''
-                };
+            const initStep = this._buildInitStep('python', 'Python', ctx);
             cfg.animEngine.loadSteps([initStep, ...ctx.steps]);
         }).catch((err) => {
-            if (runBtn) {
-                runBtn.disabled = false;
-                runBtn.textContent = 'Run';
+            if (runBtn) { runBtn.disabled = false; runBtn.textContent = 'Run'; }
+
+            // Play any partial steps recorded before the runtime error occurred
+            if (ctx.steps.length > 0) {
+                ctx.steps[ctx.steps.length - 1].consoleOut = ctx.consoleBuf;
+                if (typeof cfg.onRunComplete === 'function') cfg.onRunComplete('python', ctx);
+                const initStep = this._buildInitStep('python', 'Python (Partial)', ctx);
+                cfg.animEngine.loadSteps([initStep, ...ctx.steps]);
             }
             this.updateConsole(ctx.consoleBuf);
+
             let title = 'Python Error';
             let detail = '';
+            let errLineZeroIdx = null;
+            const userLines = userMain.split('\n');
+
             if (err && err.tp$name) {
                 title = err.tp$name;
                 detail = (err.args && err.args.v && err.args.v[0] && err.args.v[0].v)
                     ? String(err.args.v[0].v) : '';
-                if (err.traceback && err.traceback[0]) {
-                    const rawLine = err.traceback[0].lineno;
-                    const userLine = rawLine - classLines - bridgeLines;
-                    if (userLine > 0) {
-                        detail = 'Line ' + userLine + ' in your main(): ' + detail;
-                    } else {
-                        detail = '(internal) ' + detail;
+
+                // Locate the user main() line from traceback (or fall back to last executed _am_line)
+                if (err.traceback && err.traceback.length) {
+                    for (let i = err.traceback.length - 1; i >= 0; i--) {
+                        const rawLine = err.traceback[i].lineno;
+                        const userLine = rawLine - classLines - bridgeLines;
+                        if (userLine > 0 && userLine <= userLines.length) {
+                            errLineZeroIdx = userLine - 1;
+                            break;
+                        }
                     }
+                }
+                if (errLineZeroIdx === null && ctx.currentLine !== null) {
+                    errLineZeroIdx = ctx.currentLine;
+                }
+
+                if (title === 'TimeLimitError' || /time limit/i.test(detail)) {
+                    title = 'Time Limit Exceeded';
+                    detail = `Execution stopped after ${limitMs / 1000}s (possible infinite loop in your main() code).`;
+                } else if (errLineZeroIdx !== null) {
+                    const srcText = (userLines[errLineZeroIdx] || '').trim();
+                    detail = `Line ${errLineZeroIdx + 1} in your main(): ${detail}` + (srcText ? `\n  > ${srcText}` : '');
                 }
             } else {
                 detail = String(err);
+            }
+
+            if (errLineZeroIdx !== null) {
+                this.highlightErrorLine(errLineZeroIdx);
             }
             this.showError(title, detail);
         });
@@ -603,17 +733,16 @@ class AlgoPlayground {
 
         const cfg = this.config;
         const userMain = this.editor.getValue();
+        this._saveCode('java', userMain);
+
         const headerPrefix = cfg.javaClassInstrumented.replace(/\s*}\s*$/, '') +
             '\n\n    public static void main(String[] args) {\n';
-        const mainStartLine = headerPrefix.split('\n').length; // 1-indexed line where userMain line 0 starts
+        const mainStartLine = headerPrefix.split('\n').length;
         const fullJava = headerPrefix + userMain + '\n    }\n}';
 
         const runBtn = document.getElementById('runBtn');
         const runningLabel = document.getElementById('runningLabel');
-        if (runBtn) {
-            runBtn.disabled = true;
-            runBtn.textContent = 'Running...';
-        }
+        if (runBtn) { runBtn.disabled = true; runBtn.textContent = 'Running...'; }
         if (runningLabel) {
             runningLabel.classList.add('active');
             runningLabel.innerHTML = '<span>&#9654;</span> Compiling via Cloud Java Engine...';
@@ -687,7 +816,7 @@ class AlgoPlayground {
             if (runningLabel) runningLabel.classList.remove('active');
             const isTimeout = cloudErr.name === 'AbortError';
             const msg = isTimeout
-                ? 'Cloud Java compiler request timed out (7s).\nWandbox took too long to respond. Please check your connection and click Retry.'
+                ? 'Cloud Java compiler request timed out (7s — possible infinite loop or slow network).\nPlease check your code/connection and click Retry.'
                 : 'Could not reach the Cloud Java compiler (Wandbox API).\n\nPossible causes:\n  - No internet connection\n  - Wandbox cloud service temporarily unavailable\n\nPlease check your connection and click Retry.';
             this.showError('Java Runner Error', msg, () => this._runJava());
             return;
@@ -700,18 +829,8 @@ class AlgoPlayground {
 
     _parseJavaOutput(stdout, stderr, sourceLabel, mainStartLine) {
         const cfg = this.config;
-        if (stderr && stderr.trim()) {
-            const errFileRe = new RegExp(`(?:${cfg.className}|Main|prog)\\.java:(\\d+)`, 'g');
-            const cleanErr = stderr
-                .replace(errFileRe, (match, lineStr) => {
-                    const userLine = parseInt(lineStr, 10) - mainStartLine + 1;
-                    return userLine > 0 ? 'Line ' + userLine + ' in your main()' : match;
-                })
-                .replace(/\bprog\b/g, cfg.className);
-            this.showError('Java Compile / Runtime Error', cleanErr.trim());
-            return;
-        }
 
+        // Parse any __AM__ tokens from stdout first (supports partial playback if runtime error happened mid-run)
         this.steps = [];
         const ctx = {
             steps: this.steps,
@@ -730,21 +849,53 @@ class AlgoPlayground {
             return n - mainStartLine;
         };
 
-        for (const rawLine of stdout.replace(/\r\n/g, '\n').split('\n')) {
-            const trimmed = rawLine.trim();
-            if (!trimmed) continue;
+        if (stdout) {
+            for (const rawLine of stdout.replace(/\r\n/g, '\n').split('\n')) {
+                const trimmed = rawLine.trim();
+                if (!trimmed) continue;
 
-            if (trimmed.startsWith('__AM__:')) {
-                const parts = trimmed.split(':');
-                const callerLine = toMainLine(parts[1]);
-                const op = parts[2];
-                const payload = parts.slice(3).join(':');
-                if (typeof cfg.onJavaToken === 'function') {
-                    cfg.onJavaToken(op, payload, callerLine, ctx);
+                if (trimmed.startsWith('__AM__:')) {
+                    const parts = trimmed.split(':');
+                    const callerLine = toMainLine(parts[1]);
+                    const op = parts[2];
+                    const payload = parts.slice(3).join(':');
+                    if (typeof cfg.onJavaToken === 'function') {
+                        cfg.onJavaToken(op, payload, callerLine, ctx);
+                    }
+                } else {
+                    ctx.consoleBuf += rawLine + '\n';
                 }
-            } else {
-                ctx.consoleBuf += rawLine + '\n';
             }
+        }
+
+        if (stderr && stderr.trim()) {
+            // Load partial steps if any succeeded prior to runtime exception
+            if (ctx.steps.length > 0) {
+                ctx.steps[ctx.steps.length - 1].consoleOut = ctx.consoleBuf;
+                if (typeof cfg.onRunComplete === 'function') cfg.onRunComplete('java', ctx);
+                const initStep = this._buildInitStep('java', sourceLabel + ' (Partial)', ctx);
+                cfg.animEngine.loadSteps([initStep, ...ctx.steps]);
+            }
+            this.updateConsole(ctx.consoleBuf);
+
+            let firstErrLineZeroIdx = null;
+            const errFileRe = new RegExp(`(?:${cfg.className}|Main|prog)\\.java:(\\d+)`, 'g');
+            const cleanErr = stderr
+                .replace(errFileRe, (match, lineStr) => {
+                    const userLine = parseInt(lineStr, 10) - mainStartLine + 1;
+                    if (userLine > 0) {
+                        if (firstErrLineZeroIdx === null) firstErrLineZeroIdx = userLine - 1;
+                        return 'Line ' + userLine + ' in your main()';
+                    }
+                    return match;
+                })
+                .replace(/\bprog\b/g, cfg.className);
+
+            if (firstErrLineZeroIdx !== null) {
+                this.highlightErrorLine(firstErrLineZeroIdx);
+            }
+            this.showError('Java Compile / Runtime Error', cleanErr.trim());
+            return;
         }
 
         if (ctx.steps.length === 0 && !ctx.consoleBuf.trim()) {
@@ -760,17 +911,7 @@ class AlgoPlayground {
             cfg.onRunComplete('java', ctx);
         }
 
-        const initStep = typeof cfg.buildInitStep === 'function'
-            ? cfg.buildInitStep('java', sourceLabel, ctx)
-            : {
-                code: `// [${sourceLabel}] Initialized`,
-                line: '',
-                msg: `${sourceLabel}: initialized`,
-                pgLine: ctx.initLine !== null
-                    ? { main: ctx.initLine, locked: ctx.classLines.init || null }
-                    : null,
-                consoleOut: ctx.steps.length === 0 ? ctx.consoleBuf : ''
-            };
+        const initStep = this._buildInitStep('java', sourceLabel, ctx);
         cfg.animEngine.loadSteps([initStep, ...ctx.steps]);
     }
 }

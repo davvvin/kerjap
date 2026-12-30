@@ -1296,6 +1296,12 @@ body > p {
     border-left: 3px solid var(--accent);
     box-sizing: border-box;
 }
+.CodeMirror-linebackground.cm-errorline,
+.CodeMirror-line.cm-errorline {
+    background: rgba(239, 68, 68, 0.28) !important;
+    border-left: 3px solid #ef4444;
+    box-sizing: border-box;
+}
 
 /* Syntax tokens -- VS Code Dark+ inspired */
 .cm-s-algomotion .cm-keyword   { color: #c586c0; }

@@ -120,5 +120,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, '127.0.0.1', () => {
-    console.log(`AlgoMotion Code Runner listening on http://localhost:${PORT}`);
+    console.log(`PyStruct Code Runner listening on http://localhost:${PORT}`);
 });
